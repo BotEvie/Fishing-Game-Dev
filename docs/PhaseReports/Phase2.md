@@ -1,6 +1,6 @@
 # Phase 2 • Fishing lab review
 
-**2026-12-30 · Revision 2 playable, awaiting review.** Phase 3 has not started. The goal is to compare capture mechanics before committing to permanent rewards.
+**2026-12-30 · Archived revision 2.** The owner subsequently verified the changes in the Windows 11 project and executable and authorized [Phase 3](Phase3.md). The goal is to compare capture mechanics before committing to permanent rewards.
 
 [Launch instructions](../../README.md) · [Trial catalog](../../data/fishing/trials.tres) · [Balance](../BalanceSpecification.md) · [Next gate](../DevelopmentRoadmap.md)
 

@@ -5,11 +5,11 @@
 [resource]
 script = ExtResource("1")
 species = {
-"bluegill": {"title":"Bluegill", "difficulty":0.88},
-"perch": {"title":"Yellow perch", "difficulty":1.0},
-"bass": {"title":"Largemouth bass", "difficulty":1.22},
-"mackerel": {"title":"Atlantic mackerel", "difficulty":1.08},
-"herring": {"title":"Atlantic herring", "difficulty":0.9}
+"bluegill": {"title":"Bluegill", "difficulty":0.88, "mm":[95,280], "g":[30,490], "xp":[10,8,8], "stock":40, "discovery":"A little sunfish with a big appetite."},
+"perch": {"title":"Yellow perch", "difficulty":1.0, "mm":[120,390], "g":[40,920], "xp":[14,12,8], "stock":32, "discovery":"Stripes are always in season."},
+"bass": {"title":"Largemouth bass", "difficulty":1.22, "mm":[220,670], "g":[190,5100], "xp":[22,20,12], "stock":20, "discovery":"That mouth could swallow my lunch."},
+"mackerel": {"title":"Atlantic mackerel", "difficulty":1.08, "mm":[180,520], "g":[75,1550], "xp":[16,14,10], "stock":32, "discovery":"The fastest stripes in the cove."},
+"herring": {"title":"Atlantic herring", "difficulty":0.9, "mm":[100,360], "g":[15,490], "xp":[10,8,8], "stock":40, "discovery":"One little silver streak, safely landed."}
 }
 waters = {
 "pond": {"title":"Cedar Pond", "methods":["rod","fly","spear"], "weights":{"bluegill":5, "perch":3, "bass":2}},

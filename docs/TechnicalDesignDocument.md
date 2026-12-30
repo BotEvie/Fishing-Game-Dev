@@ -88,3 +88,29 @@ Core and data have no UI or transport dependency. Gameplay and simulation consum
 The menu loads [lab.tscn](../scenes/fishing/lab.tscn) as an isolated local scene. The scene owns presentation, camera, fixture props, audio and input. [TrialDisplay](../scenes/fishing/display.gd) renders the model and maps viewport coordinates into a normalized target space. [FishingTrial](../scripts/gameplay/fishing/trial.gd) is a UI-independent simulated authority. It accepts a validated fixture configuration, elapsed time and attempt-scoped controls. It owns target acquisition, RNG, timing, bait, hit tests, termination and records. A new attempt increments a lab-local ID. Once idle, late commands cannot resolve the old attempt again.
 
 Log export is explicitly local. Rows include attempt number, method, seed, water, tool, bait cost, selected IDs, modifiers, outcome, count, fiber, active seconds, hook delay, presses, missed inputs and marker adjustments. A hook delay of −1 indicates no manual hook. These IDs expire with the scene. Future persistent rewards require session-scoped IDs, host validation and durable receipts as described above. No profile writes or networking occur inside the lab.
+
+## Phase 3 implementation boundary
+
+**Ownership.** The original lab stays isolated. The main scene instantiates the same fishing presentation on the existing pier with a [FishingChannel](../scripts/network/fishing_channel.gd) connected to GameSession. The near section accepts pond methods and the far section accepts coast methods. In this view the camera shows a private presentation avatar and the local session actors are hidden. The authority continues to simulate every participant. Exiting restores the walking camera. Other participants keep their own views. No world pause is needed for first catches.
+
+**Profile schema 2.** The existing UUID, file revision, display name, controls and camera settings remain. Each schema 1 profile receives a fresh gameplay record and a journal binding, preserving conflicting existing keys. The next successful save writes schema 2 to the alternate generation. Invalid generations fall back to the last valid one. Future schema versions prevent writes. Profiles are limited to 64 KiB. The gameplay revision is independent of settings and disk revision.
+
+The gameplay record includes the player XP, four style totals, per-species counts, independent length and weight maxima and familiarity XP. It also contains fish instances, skills, permanent kit selection, last method, bait and fiber counts, stock by location/species and the latest UTC day. Bag capacity, spendable points, levels and island eligibility are derived. Each fish ID combines the owner UUID, deployment revision and index. A net can reserve the last few fish without exceeding personal stock.
+
+**Session protocol 2/woodland-2/2.** The join message includes a bounded, validated gameplay projection. A host can see the bag and progress. It never receives local bindings or a file path. Each host-side participant has a separate copy. The solo queue and direct ENet connection use the same command and resolution handlers.
+
+```text
+Intent with session and expected gameplay revision
+  → Host checks identity, position, method, capacity, stock and bait
+  → Accepted deployment returns seed, water and period
+  → Owner recomputes cost and saves before playing
+  → Local simulation consumes input at 60 fixed steps per second
+  → Host independently simulates ordered batches of up to four steps
+  → Owner checks result against local simulation and revision
+  → One saved revision includes fish, materials, stock, XP and records
+  → Local discovery, level or record feedback
+```
+
+Skills, kit selection and voluntary release also require matching intent and revision. Fish input messages contain only the held state, normalized marker and optional press coordinates. The host binds requests to the actual peer, checks offsets, bounds simulation lead to 12 steps, locks movement during fishing and discards expired attempts. Private terminal results must match ticks, outcome, fish IDs by species and material flag. The owner calculates measurements and progression from the local catalog and seed. Stale or repeated messages cannot award a second result to a completed cast.
+
+**Recovery limits.** The prototype uses reliable ordered transport, local verification and durable revisions. It has no persistent host-side receipt queue. A disconnect ends the attempt and preserves the last local save. An unsaved reward can be lost. The current revision protects a single profile writer. Simultaneous writers, restored backups, edited profiles, clock manipulation and dishonest peers are outside the guarantee. No central account or server-side profile is required.

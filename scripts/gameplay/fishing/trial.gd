@@ -18,6 +18,11 @@ var assist := false
 var group_net := false
 var rng := RandomNumberGenerator.new()
 var attempt := 0
+var available := {}
+var familiarity := {}
+var style_rank := 0
+var focus_rank := 0
+var control_rank := 0
 var targets: Array[String] = []
 var supplies := {"Worm":30, "Dry fly":30}
 var bait := ""
@@ -101,16 +106,24 @@ func _reserve() -> void:
 	if rules.charge_at == "bite":
 		_debit()
 	for i in (4 if mode == 4 else 1):
-		targets.append(rules.select(water,rng))
+		var key := rules.select(water,rng,available)
+		if key.is_empty():
+			break
+		targets.append(key)
+		if available.has(key):
+			available[key] -= 1
+	var ranks := int(familiarity.get(targets[0],0)) if mode!=4 else 0
+	familiar = mode!=4 and (familiar or ranks>0)
 	var difficulty: float = rules.species[targets[0]].difficulty
 	var bonus := (0.035 if trained else 0.0) + (0.07 if pro else 0.0) + (0.045 if familiar and mode != 4 else 0.0) + (0.11 if assist else 0.0)
+	bonus += 0.014*maxi(0,ranks-1) + 0.012*maxi(0,style_rank-1)
 	width = clampf((rules.arc_width if mode == 1 else rules.tracking_width)/difficulty + bonus,0.12,0.65)
 	speed = difficulty * (0.82 if pro else 1.0) * (0.78 if assist else 1.0)
 	aim_radius = 0.20 + bonus
 
 func _track() -> void:
 	_enter(Stage.TRACK)
-	progress = rules.tracking_start
+	progress = minf(0.4,rules.tracking_start+style_rank*0.025)
 	zone = 0.5
 
 func _flash(message: String) -> void:
@@ -177,7 +190,7 @@ func deploy_time() -> float:
 	return rules.net_deploy if mode == 4 else rules.cast_seconds
 
 func hook_window() -> float:
-	return rules.bite_seconds * (1.8 if assist else 1.0)
+	return (rules.bite_seconds+focus_rank*0.25) * (1.8 if assist else 1.0)
 
 func direct_steering() -> bool:
 	return stage == Stage.TRACK and mode == 0
@@ -238,7 +251,7 @@ func advance(dt: float, held := false) -> void:
 		Stage.TRACK:
 			var t := time * speed * rules.tracking_speed
 			zone = 0.5 + (0.5-width/2)*(0.66*sin(t)+0.24*sin(2.31*t)+0.10*sin(3.69*t))
-			var gain := rules.tracking_gain * (1.15 if trained else 1.0) * (rules.fly_gain_factor if mode == 3 else 1.0) * (1.2 if pro else 1.0)
+			var gain := rules.tracking_gain * (1.0+control_rank*0.06) * (1.15 if trained else 1.0) * (rules.fly_gain_factor if mode == 3 else 1.0) * (1.2 if pro else 1.0)
 			progress += dt * (gain if absf(marker-zone)<=width/2 else -rules.tracking_loss)
 			if progress >= 1:
 				_finish("landed",1)
@@ -259,7 +272,7 @@ func advance(dt: float, held := false) -> void:
 			_net(dt)
 		Stage.RETRIEVE:
 			if time >= rules.net_retrieve:
-				var count := clampi(floori(score*4.6),0,4)
+				var count := clampi(floori(score*4.6),0,targets.size())
 				_finish("landed" if count else "empty net",count)
 		Stage.AIM:
 			_move_shadow()

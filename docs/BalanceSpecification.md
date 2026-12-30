@@ -37,3 +37,13 @@ All values below are for comparison. The defaults live in [FishingFixture](../sc
 | Modifiers | Equipment and practiced style affect applicable widths, gains or drift. Species familiarity adds 4.5 percentage points to eligible target widths. Assist extends selected windows, slows motion and broadens targets. |
 
 No trial imposes real currency, inventory, stock or XP effects. The generated rates omit menu downtime. Review all numbers before adopting production rules.
+
+## Phase 3 • persistent pier trial
+
+These defaults apply to live sessions. The [progression table](../data/balance/progression.json) and [species table](../data/fishing/trials.tres) are editable. The lab retains Phase 2 settings.
+
+- Player thresholds are 0, 20, 50, 95, 155, 235 and 335 XP. Earn one point per level after level 1. Spend all six to cap Extra pockets (+4 slots/rank), Steady hands (+0.25 s hook window/rank) and Line control (+6% tracking gain/rank).
+- Style thresholds are 0, 24, 72 and 150. Species thresholds are 0, 16, 48 and 96. The first style rank above novice activates the practiced modifier. Further ranks widen applicable targets. Each earned rank adds 2.5 points to starting tracking progress, capped at 40%. Familiarity first widens eligible targets by 4.5 points, then by 1.4 points per additional rank. Net capture ignores familiarity. Target width stays within 12–65%.
+- Start with 12 bag slots, 30 worms and 30 dry flies. A permanent starter kit supports all six methods in valid water. At player level 3, the tuned kit can be equipped or removed. Island eligibility depends only on level. Woodland, Jungle, Bayou, Tropical and Mediterranean require levels 1, 2, 4, 5 and 7 respectively. Only the test shore exists.
+- One length percentile per fish drives a correlated weight using the percentile raised to 2.5. Store integer millimeters and grams. The cast seed fixes the measurements, which are materialized at settlement. Each net landing grants individual awards plus at most one fiber. When fewer than four fish remain, reserve only available targets.
+- Daily counts advance on accepted deployment to the later of the host UTC date and the saved period. Changing sessions does not refresh the counters. At the day boundary an active cast finishes against the original period. Clock manipulation remains possible.

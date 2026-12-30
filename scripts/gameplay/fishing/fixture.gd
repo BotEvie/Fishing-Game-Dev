@@ -44,14 +44,19 @@ func eligible(method: String, water: String, tool: String, bait: String) -> bool
 			return false
 	return true
 
-func select(water: String, rng: RandomNumberGenerator) -> String:
+func select(water: String, rng: RandomNumberGenerator, available := {}) -> String:
 	var table: Dictionary = waters[water].weights
 	var total := 0.0
-	for weight in table.values():
-		total += weight
+	for fish in table:
+		if available.get(fish,1)>0:
+			total += table[fish]
+	if total<=0:
+		return ""
 	var roll := rng.randf() * total
 	for fish in table:
+		if available.get(fish,1)<=0:
+			continue
 		roll -= table[fish]
 		if roll <= 0.0:
 			return fish
-	return table.keys().back()
+	return ""

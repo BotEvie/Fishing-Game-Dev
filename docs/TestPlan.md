@@ -1,12 +1,14 @@
 # Acceptance and test strategy
 
-See [Phase 0 diagnostics](PhaseReports/Phase0.md), [Phase 1 results](PhaseReports/Phase1.md) and [Phase 2 evidence](PhaseReports/Phase2.md). Run from the repository root with Godot 4.7 on PATH. The Phase 1 suite uses a fixed fixture seed in Landing and fixed simulation steps. The two-process test uses real elapsed time.
+See [Phase 0 diagnostics](PhaseReports/Phase0.md), [Phase 1 results](PhaseReports/Phase1.md), [Phase 2 evidence](PhaseReports/Phase2.md) and [Phase 3 results](PhaseReports/Phase3.md). Run from the repository root with Godot 4.7 on PATH. The Phase 1 suite uses a fixed fixture seed in Landing and fixed simulation steps. The two-process test uses real elapsed time.
 
 ```sh
 godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script res://tests/run.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/fishing.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/lab_ui.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/progression.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/pier.gd
 python3 tests/loopback.py
 ```
 

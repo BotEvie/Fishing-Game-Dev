@@ -257,7 +257,7 @@ func hud() -> void:
 	var keys := []
 	for a in ["forward","left","back","right"]:
 		keys.append(key_name(a))
-	badge(" ".join(keys)+"   Move      "+key_name("sprint")+"   Sprint      "+key_name("dodge")+"   Dodge      "+key_name("sit")+"   Sit / stand      Mouse   Look      Esc   Menu",Vector2(0.5,1),Vector2(0,-22),15)
+	badge(" ".join(keys)+"   Move      "+key_name("sprint")+"   Sprint      "+key_name("dodge")+"   Dodge      "+key_name("sit")+"   Sit / stand      Mouse   Look      "+key_name("journal")+"   Journal      Esc   Menu",Vector2(0.5,1),Vector2(0,-22),15)
 
 func notify(message: String) -> void:
 	if screen == "game":

@@ -68,7 +68,7 @@ func poll() -> void:
 		if not rate.has(id) or second - rate[id].start >= 1:
 			rate[id] = {"start": second, "count": 0}
 		rate[id].count += 1
-		if rate[id].count > 100 or bytes.size() > (1024 if server else 16384):
+		if rate[id].count > 100 or bytes.size() > (8192 if server and pending.has(id) else 1024 if server else 16384):
 			continue
 		var parsed := JSON.new()
 		if parsed.parse(bytes.get_string_from_utf8()) == OK and parsed.data is Dictionary:

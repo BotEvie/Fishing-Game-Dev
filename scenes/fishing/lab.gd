@@ -1,5 +1,14 @@
 extends Node3D
 
+signal leaving
+signal browse
+var channel: FishingChannel
+var spot := ""
+var journal_open := false
+var queued_click: Variant = null
+var discovery: Label
+var notice_time := 0.0
+
 const S := FishingTrial.Stage
 const TITLES := ["A   Tracking","B   Timing","C   Relaxed","Fly","Net","Spear"]
 const GUIDE := [
@@ -64,7 +73,16 @@ func _ready() -> void:
 	Shapes.tube(spear,Vector3.UP*1.71,Vector3(0.145,0.36,0.145),"dfdfcb",0.0,5)
 	_shorelines()
 	_build()
-	_select(0)
+	if channel:
+		channel.started.connect(_started)
+		channel.landed.connect(_landed)
+		channel.updated.connect(_updated)
+		discovery = ui.badge("",Vector2(0.5,0),Vector2(0,215),18)
+		discovery.hide()
+		var saved := int(channel.store.data.game.mode)
+		_select(saved if _allowed(saved) else (4 if spot=="coast" else 0))
+	else:
+		_select(0)
 
 func _shorelines() -> void:
 	add_child(pond)
@@ -97,14 +115,17 @@ func _build() -> void:
 	var bar := HBoxContainer.new()
 	top.add_child(bar)
 	bar.add_theme_constant_override("separation",8)
-	ui.label(bar," Fishing lab   ",23,ui.GOLD)
+	ui.label(bar," Fishing   " if channel else " Fishing lab   ",23,ui.GOLD)
 	for i in TITLES.size():
 		var b := ui.button(bar,TITLES[i],_select.bind(i),false,46)
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_stylebox_override("disabled",ui.style(Color("234b43")))
 		b.add_theme_color_override("font_disabled_color",Color("c9e0ce"))
 		controls.append(b)
-	for pair in [["Setup",_settings],["Results",_results],["Exit",_exit]]:
+	var extra := [["Setup",_settings],["Results",_results],["Exit",_exit]]
+	if channel:
+		extra = [["Options",_settings],["Journal",_browse],["Leave",_exit]]
+	for pair in extra:
 		var b := ui.button(bar,pair[0],pair[1],false,46)
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_stylebox_override("disabled",ui.style(Color("234b43")))
@@ -132,10 +153,15 @@ func _build() -> void:
 	action_button.focus_mode = Control.FOCUS_NONE
 
 func _water() -> String:
+	if channel:
+		return spot
 	return "coast" if selected==4 or (selected==5 and spear_coast) else "pond"
 
+func _allowed(index: int) -> bool:
+	return not channel or FishingTrial.METHODS[index] in sim.rules.waters[spot].methods
+
 func _select(index: int) -> void:
-	if sim.stage != S.IDLE:
+	if sim.stage != S.IDLE or not _allowed(index):
 		return
 	selected = index
 	display.technique = index
@@ -150,6 +176,18 @@ func _select(index: int) -> void:
 	_refresh()
 
 func _action() -> void:
+	if channel:
+		if channel.awaiting_end or not channel.pending.is_empty():
+			return
+		if channel.local:
+			channel.step(false,0.5,null,true)
+			_syncing()
+		else:
+			discovery.hide()
+			channel.request("cast",FishingTrial.MODES[selected],assist,group_net)
+			if channel.busy():
+				_syncing()
+		return
 	if sim.stage != S.IDLE:
 		sim.cancel(sim.attempt)
 		_transition()
@@ -189,12 +227,20 @@ func _transition() -> void:
 func _refresh() -> void:
 	pond.visible = _water()=="pond"
 	coast.visible = not pond.visible
-	var idle := sim.stage == S.IDLE
-	for b in controls:
-		b.disabled = not idle
+	var idle := sim.stage == S.IDLE and (not channel or not channel.busy())
+	for i in controls.size():
+		controls[i].disabled = not idle or (i<TITLES.size() and not _allowed(i))
+	action_button.disabled = false
 	var kit: Dictionary = sim.rules.equipment[sim.METHODS[selected]]
 	var bait_text := "  ·  %s × %d" % [kit.bait,sim.supplies[kit.bait]] if kit.bait else ""
 	details.text = "%s   /   Seed %d\n%s%s" % [sim.rules.waters[_water()].title,trial_seed,kit.tool,bait_text]
+	if channel:
+		var p: Dictionary = channel.store.data.game
+		pro = p.gear
+		trained = Progression.level("style",p.styles[sim.METHODS[selected]])>1
+		familiar = sim.familiar if not idle else false
+		bait_text = "  ·  %s × %d" % [kit.bait,p.bait[kit.bait]] if kit.bait else ""
+		details.text = "%s    ·    Lv %d\n%s%s" % [sim.rules.waters[spot].title,Progression.level("player",p.xp),kit.tool,bait_text]
 	var options := ["Tuned" if pro else "Starter"]
 	if trained:
 		options.append("Skilled")
@@ -231,6 +277,12 @@ func _refresh() -> void:
 		S.AIM: heading.text = "Aim at the shadow"
 
 func _input(event: InputEvent) -> void:
+	if journal_open:
+		return
+	if channel and event.is_action_pressed("journal") and not overlay and not channel.busy():
+		get_viewport().set_input_as_handled()
+		_browse()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		if overlay:
 			_close()
@@ -240,8 +292,10 @@ func _input(event: InputEvent) -> void:
 			_exit()
 		get_viewport().set_input_as_handled()
 		return
-	if overlay or paused:
+	if overlay or paused or (channel and (channel.awaiting_end or not channel.pending.is_empty())):
 		return
+	if channel and discovery.visible and event is InputEventMouseButton and event.pressed:
+		discovery.hide()
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 		held = false
 	if event is InputEventMouseMotion:
@@ -254,31 +308,50 @@ func _input(event: InputEvent) -> void:
 		elif sim.stage!=S.IDLE:
 			held = event.pressed
 			if held and sim.stage!=S.AIM:
-				sim.press(sim.attempt,display.point(display.pointer))
+				_press(display.point(display.pointer))
 				_transition()
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if overlay or paused or sim.stage == S.IDLE:
+	if overlay or paused or journal_open or sim.stage == S.IDLE:
 		return
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:
 		held = true
 		if sim.stage == S.AIM:
 			display.throw_at = event.position
 			display.throw_time = 0.55
-		sim.press(sim.attempt,display.point(event.position))
+		_press(display.point(event.position))
 		_transition()
 
+func _press(point: Vector2) -> void:
+	if channel:
+		queued_click = point
+	else:
+		sim.press(sim.attempt,point)
+
 func _physics_process(dt: float) -> void:
-	if paused:
+	if channel and (not channel.local or channel.awaiting_end):
+		return
+	if paused and (not channel or channel.session.mode=="solo"):
 		return
 	if sim.direct_steering():
 		var direction := int(Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_LEFT))
 		sim.steer(sim.attempt,sim.marker+direction*dt*0.92)
-	sim.advance(dt,held)
+	if channel:
+		channel.step(held,sim.marker,queued_click)
+		queued_click = null
+		if channel.awaiting_end:
+			_syncing()
+			return
+	else:
+		sim.advance(dt,held)
 	_transition()
 
 func _process(dt: float) -> void:
+	if channel and discovery.visible:
+		notice_time -= dt
+		if notice_time<=0:
+			discovery.hide()
 	display.throw_time = maxf(0,display.throw_time-dt)
 	spear.visible = selected==5 and display.throw_time<=0
 	if sim.stage == S.DEPLOY:
@@ -292,6 +365,8 @@ func _process(dt: float) -> void:
 	display.queue_redraw()
 
 func _notification(what: int) -> void:
+	if channel and channel.session.mode=="solo" and what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_IN]:
+		channel.session.set_physics_process(what==NOTIFICATION_APPLICATION_FOCUS_IN)
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		held = false
 		paused = true
@@ -313,6 +388,10 @@ func _cue(frequency: float, duration: float) -> void:
 	sound.play()
 
 func _exit() -> void:
+	if channel:
+		if not channel.busy():
+			leaving.emit()
+		return
 	if sim.stage == S.IDLE:
 		get_tree().change_scene_to_file("res://scenes/bootstrap/main.tscn")
 
@@ -343,6 +422,16 @@ func _close() -> void:
 	_refresh()
 
 func _settings() -> void:
+	if channel:
+		var panel := _panel("Fishing options",480)
+		for i in [2,3,5]:
+			var toggle := CheckBox.new()
+			toggle.text = {2:"Assist • larger targets and more time",3:"Net • pull all floats together",5:"Sound cues"}[i]
+			toggle.button_pressed = [assist,group_net,audio_on][[2,3,5].find(i)]
+			toggle.toggled.connect(_toggle.bind(i))
+			panel.add_child(toggle)
+		ui.button(panel,"Done",_close,true)
+		return
 	var list := _panel("Trial setup",490)
 	ui.label(list,"Same seed and settings give matched bobber trials.",16)
 	var seeds := HBoxContainer.new()
@@ -412,3 +501,48 @@ func _save_log(label: Label) -> void:
 	file.store_string(JSON.stringify(sim.records,"  "))
 	file.flush()
 	label.text = "Saved in "+path if file.get_error()==OK else "Write failed."
+
+func _browse() -> void:
+	if not channel.busy():
+		browse.emit()
+
+func _syncing() -> void:
+	for b in controls:
+		b.disabled = true
+	action_button.disabled = true
+	heading.text = "Confirming cast…" if not channel.awaiting_end else "Saving result…"
+	guide.text = ""
+
+func _updated(text: String) -> void:
+	result = text
+	_refresh()
+
+func _started(trial: FishingTrial) -> void:
+	sim = trial
+	display.sim = trial
+	held = false
+	queued_click = null
+	result = ""
+	_transition()
+
+func _landed(row: Dictionary, first: Array, best: Array) -> void:
+	_transition()
+	if not row.count:
+		return
+	var p: Dictionary = channel.store.data.game
+	var fish: Dictionary = p.bag[-row.count]
+	var species: Dictionary = sim.rules.species[fish.species]
+	var xp: int = row.player_gain
+	guide.text = "%s   ·   %.1f cm   ·   %d g      +%d XP    /    %d of %d slots" % [species.title,fish.mm/10.0,fish.g,xp,Progression.used(p),Progression.capacity(p)]
+	if first or best or row.leveled:
+		var lines := PackedStringArray()
+		if row.leveled:
+			lines.append("Level %d   ·   %d skill points available in the journal" % [Progression.level("player",p.xp),Progression.points(p)])
+		for key in first:
+			var item: Dictionary = sim.rules.species[key]
+			lines.append("Discovered %s!   %s" % [item.title,item.discovery])
+		for key in best:
+			lines.append("Personal best   ·   "+sim.rules.species[key].title)
+		discovery.text = "\n".join(lines)
+		notice_time = 5
+		discovery.show()

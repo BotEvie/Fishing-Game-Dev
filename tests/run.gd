@@ -24,7 +24,7 @@ func profiles() -> void:
 	var path := "user://tests/%d-%d" % [OS.get_process_id(),Time.get_ticks_usec()]
 	var store := ProfileStore.new(path)
 	var profile := store.load_profile()
-	check(store.valid(profile) and store.save(),"create schema 1")
+	check(store.valid(profile) and store.save(),"create schema 2")
 	var stale := ProfileStore.new(path)
 	stale.load_profile()
 	profile.name = "Juniper"
@@ -43,7 +43,7 @@ func profiles() -> void:
 	loaded = ProfileStore.new(path)
 	check(loaded.load_profile().revision == 1 and loaded.notice != "","recover prior generation")
 	check(loaded.save(),"repair damaged generation")
-	write(path+"/profile_0.json",'{"schema":2}')
+	write(path+"/profile_0.json",'{"schema":3}')
 	loaded = ProfileStore.new(path)
 	loaded.load_profile()
 	check(not loaded.save(),"preserve future schema")

@@ -4,6 +4,8 @@ var store := ProfileStore.new()
 var ui := LandingUI.new()
 var session: GameSession
 var orbit: Orbit
+var fishing_view
+var journal: AnglerJournal
 var preview := Node3D.new()
 var menu_camera := Camera3D.new()
 
@@ -40,6 +42,7 @@ func start(kind: String, address: String, port: int) -> void:
 	ui.label(ui.column,"Connecting…",28)
 	ui.button(ui.column,"Cancel",finish)
 	session = GameSession.new()
+	session.fishing.store = store
 	add_child(session)
 	session.ended.connect(finish)
 	session.feedback.connect(ui.notify)
@@ -47,11 +50,19 @@ func start(kind: String, address: String, port: int) -> void:
 		orbit = Orbit.new()
 		add_child(orbit)
 		resume()
-		if not saved:
+		if saved:
+			ui.notify("Walk onto the pier to fish. The far end reaches Saltwind Cove.")
+		else:
 			ui.notify("Profile could not be saved. Changes are temporary."))
 	session.start(kind,address,port,store.data)
 
 func finish(message := "") -> void:
+	if fishing_view:
+		fishing_view.queue_free()
+		fishing_view = null
+	if journal:
+		journal.queue_free()
+		journal = null
 	if session:
 		session.queue_free()
 		session = null
@@ -73,7 +84,61 @@ func pause() -> void:
 		session.set_physics_process(false)
 	ui.pause_menu()
 
+func open_journal() -> void:
+	if journal or session.fishing.busy():
+		return
+	session.move = Vector2.ZERO
+	ui.clear("journal")
+	if fishing_view:
+		fishing_view.journal_open = true
+	journal = AnglerJournal.new()
+	journal.channel = session.fishing
+	journal.closed.connect(func():
+		journal = null
+		if fishing_view:
+			ui.clear("fishing")
+			fishing_view.journal_open = false
+			fishing_view._refresh()
+		else:
+			resume())
+	add_child(journal)
+
+func interact() -> void:
+	var avatar: Angler = session.actors[session.own_id]
+	var water := FishingChannel.water_at(avatar.position)
+	if water.is_empty() or avatar.state in ["sit","dodge"]:
+		session.action("interact")
+		return
+	session.move = Vector2.ZERO
+	session.sprint = false
+	ui.clear("fishing")
+	session.hide()
+	fishing_view = preload("res://scenes/fishing/lab.tscn").instantiate()
+	fishing_view.get_node("Landing").free()
+	fishing_view.channel = session.fishing
+	fishing_view.spot = water
+	fishing_view.leaving.connect(func():
+		fishing_view.queue_free()
+		fishing_view = null
+		session.show()
+		orbit.camera.current = true
+		resume())
+	fishing_view.browse.connect(open_journal)
+	add_child(fishing_view)
+	fishing_view.get_node("Camera").current = true
+
 func _input(event: InputEvent) -> void:
+	if journal:
+		if event.is_action_pressed("journal") or event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			journal.dismiss()
+		return
+	if fishing_view:
+		return
+	if ui.screen=="game" and event.is_action_pressed("journal"):
+		get_viewport().set_input_as_handled()
+		open_journal()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if ui.remap:
 			get_viewport().set_input_as_handled()
@@ -103,13 +168,16 @@ func _input(event: InputEvent) -> void:
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
 				if ui.prompt.visible:
-					session.action("interact")
+					interact()
 			MOUSE_BUTTON_WHEEL_UP: orbit.spring.spring_length = maxf(2.6,orbit.spring.spring_length-0.45)
 			MOUSE_BUTTON_WHEEL_DOWN: orbit.spring.spring_length = minf(7,orbit.spring.spring_length+0.45)
 	for action in ["sit","dodge","interact"]:
 		if event.is_action_pressed(action):
 			read_motion()
-			session.action(action)
+			if action=="interact":
+				interact()
+			else:
+				session.action(action)
 
 func read_motion() -> void:
 	var axis := Input.get_vector("left","right","forward","back")
@@ -126,8 +194,10 @@ func _process(dt: float) -> void:
 	var avatar: Angler = session.actors[session.own_id]
 	orbit.follow(avatar.position)
 	ui.status.text = "Cedar Landing    /    " + ("Solo" if session.mode == "solo" else "%s   •   %d/16" % ["Hosting" if session.mode=="host" else "Guest", session.actors.size()])
-	ui.prompt.visible = session.sign.available(avatar.position) and not avatar.state in ["dodge","sit"]
-	ui.prompt.text = ui.key_name("interact")+"   or click    ·    "+session.sign.prompt
+	var spot := FishingChannel.water_at(avatar.position)
+	ui.status.text += "    /    Lv %d    ·    %d/%d slots" % [Progression.level("player",store.data.game.xp),Progression.used(store.data.game),Progression.capacity(store.data.game)]
+	ui.prompt.visible = (not spot.is_empty() or session.sign.available(avatar.position)) and not avatar.state in ["dodge","sit"]
+	ui.prompt.text = ui.key_name("interact")+"   or click    ·    "+(session.sign.prompt if spot.is_empty() else "Fish at "+Progression.RULES.waters[spot].title)
 	ui.timer -= dt
 	if ui.timer < 0:
 		ui.toast.hide()

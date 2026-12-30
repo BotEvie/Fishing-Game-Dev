@@ -1,0 +1,14 @@
+{
+  "player": [0, 20, 50, 95, 155, 235, 335],
+  "style": [0, 24, 72, 150],
+  "species": [0, 16, 48, 96],
+  "skills": {
+    "pockets": {"name":"Extra pockets","description":"+4 fish bag slots per rank","cap":2},
+    "focus": {"name":"Steady hands","description":"+0.25 s to hook per rank","cap":2},
+    "control": {"name":"Line control","description":"+6% reeling gain per rank","cap":2}
+  },
+  "islands": {"Woodland":1,"Jungle":2,"Bayou":4,"Tropical":5,"Mediterranean":7},
+  "slots": 12,
+  "gear_level": 3,
+  "bait": 30
+}

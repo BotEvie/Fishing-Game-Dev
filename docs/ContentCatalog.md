@@ -25,3 +25,17 @@ Use one Godot unit per meter as a proposal. Start with simple silhouettes, share
 The [catalog](../data/fishing/trials.tres) defines two trial waters with a shared graybox dock. Cedar Pond supports rod, fly and spear with bluegill, yellow perch and largemouth bass weighted 5/3/2. Saltwind Cove supports rod, net and spear with Atlantic mackerel and Atlantic herring weighted 2/5. The rod comparison uses the pond. These fixtures do not establish the Woodland production roster.
 
 To add an example, assign a stable species key, title and positive difficulty, then add its weight to a compatible water. Match each method to a tool and bait string. Empty bait means no supply is charged. Validate with the fishing suite, inspect the seeds and update the comparison table if changed. The lab adds procedural meshes, geometric HUD elements and synthesized effect cues. No external assets were added.
+
+## Phase 3 • live catch fixtures
+
+The [species definitions](../data/fishing/trials.tres) now carry measurement ranges, XP triples, stock and discovery text. These are balance fixtures and have not been verified as biological reference data.
+
+| Water | Species | Length (mm) | Weight (g) | Player / style / species XP | Daily cap |
+|---|---|---:|---:|---:|---:|
+| Cedar Pond | Bluegill | 95–280 | 30–490 | 10 / 8 / 8 | 40 |
+| Cedar Pond | Yellow perch | 120–390 | 40–920 | 14 / 12 / 8 | 32 |
+| Cedar Pond | Largemouth bass | 220–670 | 190–5100 | 22 / 20 / 12 | 20 |
+| Saltwind Cove | Atlantic mackerel | 180–520 | 75–1550 | 16 / 14 / 10 | 32 |
+| Saltwind Cove | Atlantic herring | 100–360 | 15–490 | 10 / 8 / 8 | 40 |
+
+When adding species to a released catalog, migrate existing book entries and validate stored records against any new bounds. Keep ID changes explicit. Update the session content version alongside incompatible changes.

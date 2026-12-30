@@ -9,10 +9,11 @@ import time
 root = Path(__file__).resolve().parents[1]
 godot = os.environ.get("GODOT", "godot")
 port = sys.argv[1] if len(sys.argv) > 1 else "24671"
-command = [godot, "--headless", "--path", str(root), "--max-fps", "60",
-           "-s", "res://tests/peer.gd", "--"]
+command_base = [godot, "--headless", "--path", str(root), "--max-fps", "60",
+           "-s"]
 
-def run(scenario):
+def run(scenario, script="peer"):
+    command = command_base + [f"res://tests/{script}.gd", "--"]
     with tempfile.TemporaryDirectory() as folder:
         host_log = Path(folder) / "host.log"
         with host_log.open("w") as output:
@@ -39,4 +40,6 @@ def run(scenario):
 
 run("guest-leave")
 run("host-leave")
-print("RESULT 4 passed, 0 failed, 0 skipped")
+run("both-fish", "fishing_peer")
+run("cast-leave", "fishing_peer")
+print("RESULT 8 passed, 0 failed, 0 skipped")

@@ -1,12 +1,13 @@
 class_name GameSession
-extends Node
+extends Node3D
 
 signal ended(reason: String)
 signal feedback(message: String)
 signal joined
 
-const VERSION := "1/woodland-1/1"
+const VERSION := "2/woodland-2/2"
 const STATES := ["idle", "walk", "run", "dodge", "sit"]
+var fishing := FishingChannel.new()
 var transport := SessionTransport.new()
 var mode: String
 var profile: Dictionary
@@ -29,6 +30,7 @@ var sign := Interaction.new(Vector3(1.6, 0, 2.1), "Read trail sign", "Cedar Land
 var actor_scene := preload("res://scenes/player/angler.tscn")
 
 func start(kind: String, address: String, port: int, local_profile: Dictionary) -> void:
+	fishing.session = self
 	mode = kind
 	profile = local_profile
 	transport.received.connect(_receive)
@@ -43,7 +45,7 @@ func start(kind: String, address: String, port: int, local_profile: Dictionary) 
 		_hello()
 
 func _hello() -> void:
-	transport.send(1, {"type":"hello", "version":VERSION, "id":profile.id, "name":profile.name})
+	transport.send(1, {"type":"hello", "version":VERSION, "id":profile.id, "name":profile.name,"game":profile.game})
 
 func _spawn(id: int, title: String, pos: Vector3) -> void:
 	var actor := actor_scene.instantiate() as Angler
@@ -56,6 +58,7 @@ func _remove(id: int) -> void:
 	if actors.has(id):
 		actors[id].queue_free()
 		actors.erase(id)
+	fishing.remove(id)
 	motors.erase(id)
 	sequences.erase(id)
 	identities.erase(id)
@@ -70,6 +73,8 @@ func _admit(sender: int, msg: Dictionary) -> void:
 		reason = "Session full."
 	elif not msg.get("id") is String or msg.id.length() != 32 or not msg.id.is_valid_hex_number() or not msg.get("name") is String or not ProfileStore.valid_name(msg.name):
 		reason = "Invalid profile."
+	elif not Progression.valid(msg.get("game")):
+		reason = "Invalid progression data."
 	elif msg.id in identities.values():
 		reason = "This character is already connected."
 	if reason:
@@ -89,6 +94,7 @@ func _admit(sender: int, msg: Dictionary) -> void:
 			return
 	transport.pending.erase(sender)
 	identities[sender] = msg.id
+	fishing.profiles[sender] = msg.game.duplicate(true)
 	motors[sender] = Motor.new()
 	sequences[sender] = {"move":0, "act":0, "time":-1.0}
 	_spawn(sender, msg.name, pos)
@@ -98,7 +104,9 @@ func _receive(sender: int, msg: Dictionary) -> void:
 	var kind: Variant = msg.get("type")
 	if not kind is String:
 		return
-	if transport.server and kind == "hello":
+	if ready_to_play and kind in ["intent","steps","grant","resolved","abort"]:
+		fishing.receive(sender,msg)
+	elif transport.server and kind == "hello":
 		_admit(sender, msg)
 	elif transport.server and kind in ["move", "act"]:
 		_command(sender, msg)
@@ -117,7 +125,7 @@ func _receive(sender: int, msg: Dictionary) -> void:
 				feedback.emit(msg.message.left(128))
 
 func _command(sender: int, msg: Dictionary) -> void:
-	if not motors.has(sender) or not msg.get("session") is String or msg.session != session_id:
+	if fishing.active.has(sender) or not motors.has(sender) or not msg.get("session") is String or msg.session != session_id:
 		return
 	var last: Dictionary = sequences[sender]
 	var motor: Motor = motors[sender]
@@ -200,6 +208,7 @@ func _physics_process(dt: float) -> void:
 	if ready_to_play and (transport.server or update):
 		send_move()
 	transport.poll()
+	fishing.tick()
 	if transport.server:
 		for id in motors:
 			var motor: Motor = motors[id]

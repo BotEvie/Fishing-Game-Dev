@@ -1,4 +1,4 @@
-# Decision register • Phase 2 review
+# Decision register • Phase 3 review
 
 [Confirmed baseline](GameDesignDocument.md) and [prompt §2.4](FishingRPG_DevelopmentPrompt.md) take precedence. The owner approved Phase 0 planning on 2026-12-30, including decisions 01–06 as a working baseline. Phase 1 implementation was explicitly authorized. Approval of a prototype permits evaluation only. Record owner choice, date, affected data and test evidence here at each gate.
 
@@ -30,7 +30,7 @@
 | 10 | Confirm platform SDK, controller mapping, languages, accessibility, hardware and release scope with measured evidence. |
 | Deferred | Cooking effects, ferry activities, donation boxes, prestige, Arctic/Caribbean additions, dedicated runtime, LAN discovery and host migration each require a later decision. |
 
-Phase 1 uses the provisional title Pinewater, Cedar Landing test map, one raccoon rig, remappable movement/actions and a direct UDP session. A disconnected peer rejoins as a fresh participant. Resume credentials and durable transactions remain future work before persistent rewards. See the [review report](PhaseReports/Phase1.md). The owner authorized Phase 2 after requesting another 10% size reduction. The actor now uses 0.81 of original size. [Phase 2](PhaseReports/Phase2.md) leaves net controls and bait policy open for review. Phase 3 is unapproved.
+Phase 1 uses the provisional title Pinewater, Cedar Landing test map, one raccoon rig, remappable movement/actions and a direct UDP session. A disconnected peer rejoins as a fresh participant. Live session resume is deferred. Committed local progression now survives a fresh join. See the [review report](PhaseReports/Phase1.md). The owner authorized Phase 2 after requesting another 10% size reduction. The actor now uses 0.81 of original size. [Phase 2](PhaseReports/Phase2.md) leaves net controls and bait policy open for review. The owner confirmed Windows 11 project and executable compatibility, accepted the requested Phase 2 revisions and authorized Phase 3.
 
 ## Phase 2 owner revisions
 
@@ -38,3 +38,13 @@ Phase 1 uses the provisional title Pinewater, Cedar Landing test map, one raccoo
 - Relaxed fishing now targets 15 seconds from cast to landing. This replaces the original 34-second reel plus casting and waiting time.
 - Fly fishing keeps the moving target after the hook. Hold the left mouse button to move the indicator left and release to move right throughout both stages.
 - The current spear trial remains a simplified placeholder. For production, hold the right mouse button with the spear equipped to focus. Zoom over the character’s shoulder and allow free look while waiting for fish shadows to appear. Keep aimed throws and the authored shore or shallow-water setting. No camera or focus changes are required for this lab.
+
+## Phase 3 defaults awaiting review
+
+- The walking session keeps catches. The separate lab remains reversible practice. Two parts of one test pier represent the two waters.
+- Use one bait at accepted deployment. Reject casts that lack capacity for the largest available result. Allow deliberate release after landing. Keep XP, personal stock usage and records.
+- Give each character a separate daily UTC allowance per hole and species. Pin the day at deployment. Retain the highest period seen on clock rollback. This assumes a cooperative local profile and clock.
+- Use independent length and weight records. Track all five fixture species for completion. Keep gear outside catch slots. Two bait types and fiber stack by type.
+- Use a seven-level player curve, two ranks in each of three skills, four-level style and species curves, and a reversible tuned kit at level 3. See [balance](BalanceSpecification.md). These are trial values.
+- Use session-scoped host simulation and an owner-side save revision. A disconnect cancels the active attempt and keeps costs already saved. No cross-session delivery queue or automatic resume.
+- Phase 4 remains unapproved. Economics, restocking and craft-specific gear are deferred to that gate.
