@@ -1,0 +1,27 @@
+# Woodland slice inventory • proposed for Phase 5
+
+One compact hand-built scene. Spawn at a signed village path with a visible pond, merchant, tavern seating and dock. Loop past a stream and marsh back to the village. Show a labeled ferry preview only. Use the following editable planning table to test habitat separation. Names and tiers are candidates pending ecological and balance review.
+
+| Hole | Common | Uncommon | Rare | Methods |
+|---|---|---|---|---|
+| Camp pond | Bluegill, common roach | Largemouth bass | Common carp | Bobber, fly |
+| Forest stream | Common dace, European minnow | Brown trout | Brook trout | Bobber, fly |
+| Marsh pool | Yellow perch, pumpkinseed | Chain pickerel | Bowfin | Bobber, fly in designated freshwater |
+
+- Twelve regular entries, each with length and weight ranges, three rewards, discovery line, icon, model reference and price. Include a tiny minnow and large carp to exercise record feedback. One separate original marsh monster, solo-feasible timer, stone and sling, voluntary cooperation and individual loot. Keep monster out of provisional mastery.
+- One original modular animal rig with two head/ear variants, palette choices and accessory slot. Idle, walk, sprint, dive, sit, cast, hook, reel, catch, wave and cheer. Chat bubbles and local/regional channels. One skippable custom quip plus generic fallback. No coordinated skit.
+- One merchant buying fish and selling bait, components, slot expansion and standard gear. Two gatherables (reeds, grubs), starter rod, fly rod, upgrade, stock bait and fly. Trial recipes for minnow bait, improved bait and a craft-only rod. Keep a no-money route to bait. Master purchase prohibition tested with a fixture.
+- Three small XP tracks by player, style and species, sample skills for control and recovery, inventory and record views, first-catch feedback, session settings, save/resume. Day/night and rain affect selected rows. Distinct shape, motion and sound for bite, failure and monster warning. No reliance on color alone.
+- Separate Phase 2 test fixtures for rod A/B/C, freshwater fly, coastal batch net with materials, spear shadows and forbidden-method cases. Production net/spear, boats, other islands, extensive weather, final art, home and story remain outside the slice.
+
+## Authoring workflow after approval
+
+Create a typed Resource with a unique namespaced ID and display key. Add fish to compatible hole rows. Place holes with water tags, access volumes and table refs. Define item permissions before referencing items in shops or recipes. Give events eligibility, schedule and bounded effects. Give bosses fixed timer, threshold, tools and loot. Register islands with scene, safe spawn, ports, unlock level, travel edges and permitted methods. Add one positive and one rejected fixture for each change. Run catalog validation before loading and in headless tests. Reject missing references/assets, duplicate IDs, invalid ranges, unreachable required species, contradictory methods, invalid weights and unavailable ingredients.
+
+Use one Godot unit per meter as a proposal. Start with simple silhouettes, shared skeleton, sockets, readable water edges and low-cost geometry. Keep collisions independent of art. Check line visibility, cue contrast and character scale at normal camera distance. Import original glTF scenes and record creator, source, license and edits for every visual and audio asset. Prioritize bite and warning cues over ambience. Replace placeholders after playtest approval.
+
+## Phase 2 lab fixtures
+
+The [catalog](../data/fishing/trials.tres) defines two trial waters with a shared graybox dock. Cedar Pond supports rod, fly and spear with bluegill, yellow perch and largemouth bass weighted 5/3/2. Saltwind Cove supports rod, net and spear with Atlantic mackerel and Atlantic herring weighted 2/5. The rod comparison uses the pond. These fixtures do not establish the Woodland production roster.
+
+To add an example, assign a stable species key, title and positive difficulty, then add its weight to a compatible water. Match each method to a tool and bait string. Empty bait means no supply is charged. Validate with the fishing suite, inspect the seeds and update the comparison table if changed. The lab adds procedural meshes, geometric HUD elements and synthesized effect cues. No external assets were added.

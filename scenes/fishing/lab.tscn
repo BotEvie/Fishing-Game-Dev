@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/fishing/lab.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/world/landing.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/player/angler.tscn" id="3"]
+
+[node name="FishingLab" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Landing" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="Angler" parent="." instance=ExtResource("3")]
+position = Vector3(-0.45, 0, -7.68)
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(0.54, 2.7, -4.55)
+rotation = Vector3(-0.38, -0.06, 0)
+fov = 53.0
+current = true

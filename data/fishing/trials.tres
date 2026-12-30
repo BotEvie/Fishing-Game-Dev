@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FishingFixture" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/fishing/fixture.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+species = {
+"bluegill": {"title":"Bluegill", "difficulty":0.88},
+"perch": {"title":"Yellow perch", "difficulty":1.0},
+"bass": {"title":"Largemouth bass", "difficulty":1.22},
+"mackerel": {"title":"Atlantic mackerel", "difficulty":1.08},
+"herring": {"title":"Atlantic herring", "difficulty":0.9}
+}
+waters = {
+"pond": {"title":"Cedar Pond", "methods":["rod","fly","spear"], "weights":{"bluegill":5, "perch":3, "bass":2}},
+"coast": {"title":"Saltwind Cove", "methods":["rod","net","spear"], "weights":{"mackerel":2, "herring":5}}
+}
+equipment = {
+"rod": {"tool":"Pond rod", "bait":"Worm"},
+"fly": {"tool":"Fly rod", "bait":"Dry fly"},
+"net": {"tool":"Cast net", "bait":""},
+"spear": {"tool":"Shore spear", "bait":""}
+}

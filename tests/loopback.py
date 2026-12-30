@@ -1,0 +1,42 @@
+"""Launch independent 60 FPS headless peers with isolated in-memory identities."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+root = Path(__file__).resolve().parents[1]
+godot = os.environ.get("GODOT", "godot")
+port = sys.argv[1] if len(sys.argv) > 1 else "24671"
+command = [godot, "--headless", "--path", str(root), "--max-fps", "60",
+           "-s", "res://tests/peer.gd", "--"]
+
+def run(scenario):
+    with tempfile.TemporaryDirectory() as folder:
+        host_log = Path(folder) / "host.log"
+        with host_log.open("w") as output:
+            host = subprocess.Popen(command + ["host", port, scenario], stdout=output, stderr=subprocess.STDOUT)
+            try:
+                deadline = time.monotonic() + 8
+                while "LISTENING" not in host_log.read_text() and host.poll() is None and time.monotonic() < deadline:
+                    time.sleep(0.1)
+                if "LISTENING" not in host_log.read_text():
+                    sys.exit("Host startup failed")
+                guest = subprocess.run(command + ["join", port, scenario], capture_output=True, text=True, timeout=20)
+                print(guest.stdout, guest.stderr)
+                host.wait(timeout=16)
+            finally:
+                if host.poll() is None:
+                    host.kill()
+                    host.wait()
+                log = host_log.read_text()
+                print(log)
+            if (host.returncode or guest.returncode or "PASS host" not in log
+                    or "PASS guest" not in guest.stdout or "ERROR:" in log + guest.stderr + guest.stdout):
+                sys.exit(1)
+
+
+run("guest-leave")
+run("host-leave")
+print("RESULT 4 passed, 0 failed, 0 skipped")
