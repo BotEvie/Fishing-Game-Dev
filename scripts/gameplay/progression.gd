@@ -9,7 +9,7 @@ static func fresh() -> Dictionary:
 	var book := {}
 	for key in RULES.species:
 		book[key] = {"count":0,"mm":0,"g":0,"xp":0}
-	return {"rev":0,"xp":0,"styles":{"rod":0,"fly":0,"net":0,"spear":0},
+	return {"shop":Tackle.fresh(),"rev":0,"xp":0,"styles":{"rod":0,"fly":0,"net":0,"spear":0},
 		"book":book,"bag":[],"skills":{"pockets":0,"focus":0,"control":0},
 		"stock":{},"day":0,"gear":false,"mode":0,"fiber":0,
 		"bait":{"Worm":int(BALANCE.data.bait),"Dry fly":int(BALANCE.data.bait)}}
@@ -31,10 +31,10 @@ static func unlocked(p: Dictionary, island: String) -> bool:
 	return BALANCE.data.islands.has(island) and level("player",p.xp)>=BALANCE.data.islands[island]
 
 static func capacity(p: Dictionary) -> int:
-	return int(BALANCE.data.slots)+4*int(p.skills.pockets)
+	return int(BALANCE.data.slots)+4*int(p.shop.owned.has("pack"))+4*int(p.skills.pockets)
 
 static func used(p: Dictionary) -> int:
-	return p.bag.size()+int(p.fiber>0)+int(p.bait.Worm>0)+int(p.bait["Dry fly"]>0)
+	return p.bag.size()+int(p.shop.reed>0)+int(p.shop.chum>0)+int(p.fiber>0)+int(p.bait.Worm>0)+int(p.bait["Dry fly"]>0)
 
 static func today() -> int:
 	return floori(Time.get_unix_time_from_system()/86400.0)
@@ -58,10 +58,13 @@ static func _counts(values: Variant, keys: Array, cap: int) -> bool:
 	return true
 
 static func valid(p: Variant) -> bool:
-	if not p is Dictionary or p.size()!=12 or not integer(p.get("rev")) or not integer(p.get("day"),1000000):
+	if not p is Dictionary or p.size()!=13 or not Tackle.valid(p.get("shop")) or not integer(p.get("rev")) or not integer(p.get("day"),1000000):
 		return false
 	if not integer(p.get("xp"),BALANCE.data.player.back()) or not integer(p.get("mode"),5) or not p.get("gear") is bool:
 		return false
+	for key in p.shop.owned:
+		if level("player",p.xp)<Tackle.DATA.data.items[key].get("level",1):
+			return false
 	if p.gear and level("player",p.xp)<BALANCE.data.gear_level:
 		return false
 	if not _counts(p.get("styles"),STYLES,BALANCE.data.style.back()) or not _counts(p.get("skills"),BALANCE.data.skills.keys(),100):
@@ -131,7 +134,9 @@ static func blocked(p: Dictionary, mode: int, water: String, day: int) -> String
 	if not method in RULES.waters[water].methods:
 		return "This method needs another spot."
 	var lure: String = RULES.equipment[method].bait
-	if lure and p.bait[lure]<=0:
+	if method=="rod" and not p.shop.owned.has(Tackle.RODS[mode]):
+		return "Craft this rod at Pip’s tackle stall."
+	if lure and p.bait[lure]<=0 and not (method=="rod" and p.shop.chum>0):
 		return "Out of bait. Spear or net needs no bait."
 	var total := 0
 	for value in remaining(p,water,day).values():
@@ -152,7 +157,12 @@ static func deploy(p: Dictionary, mode: int, water: String, day: int) -> Diction
 		next.stock = {}
 	next.mode = mode
 	var lure: String = RULES.equipment[FishingTrial.METHODS[mode]].bait
-	if lure:
+	next.shop.boost = mode<3 and p.shop.chum>0
+	if mode<3:
+		next.shop.rod = Tackle.RODS[mode]
+	if next.shop.boost:
+		next.shop.chum -= 1
+	elif lure:
 		next.bait[lure] -= 1
 	next.rev += 1
 	return next
@@ -167,7 +177,12 @@ static func start_trial(p: Dictionary, water: String, roll: int, assist: bool, g
 	sim.style_rank = level("style",p.styles[method])-1
 	sim.focus_rank = int(p.skills.focus)
 	sim.control_rank = int(p.skills.control)
+	if method in ["rod","fly"]:
+		sim.reel_rank = ["","reel","tide"].find(p.shop.reel)
 	sim.begin(int(p.mode),water,kit.tool,kit.bait,roll,p.gear,false,assist,group,sim.style_rank>0)
+	if method=="rod" and p.shop.boost:
+		sim.wait *= 0.7
+		sim.bait = "Chum"
 	return sim
 
 static func _award(track: String, xp: int, amount: int) -> int:

@@ -114,3 +114,15 @@ Intent with session and expected gameplay revision
 Skills, kit selection and voluntary release also require matching intent and revision. Fish input messages contain only the held state, normalized marker and optional press coordinates. The host binds requests to the actual peer, checks offsets, bounds simulation lead to 12 steps, locks movement during fishing and discards expired attempts. Private terminal results must match ticks, outcome, fish IDs by species and material flag. The owner calculates measurements and progression from the local catalog and seed. Stale or repeated messages cannot award a second result to a completed cast.
 
 **Recovery limits.** The prototype uses reliable ordered transport, local verification and durable revisions. It has no persistent host-side receipt queue. A disconnect ends the attempt and preserves the last local save. An unsaved reward can be lost. The current revision protects a single profile writer. Simultaneous writers, restored backups, edited profiles, clock manipulation and dishonest peers are outside the guarantee. No central account or server-side profile is required.
+
+## Phase 4 • exchange and equipment
+
+Profile schema 3 adds a shop record with coins, reed and chum stacks, permanent ownership, equipped rod, reel and cap, patch deadlines and the most recent cast’s bait modifier. Schema 2 keeps its prior gameplay data and unlocks the selected rod if a rod was active. Schema 1 receives fresh gameplay defaults. Peers require version 3/woodland-3/3. Only the visible cap flag is added to world snapshots.
+
+The common merchant UI reads the catalog and submits an operation, key and expected revision. The host checks sender, session, location, posture and cast state. Tackle.exchange stages changes on a deep copy and validates the final inventory, including slots released by consumed ingredients. Fish operations take a unique instance ID. The host updates its in-memory projection and replies with the operation and timestamp. The owner reproduces the result and commits one local revision. Prices, results and recipient IDs cannot be set by requests. Equipment changes require ownership. No transfer operation exists.
+
+Host UTC determines patch availability. Clocks more than five minutes apart can end a session on exchange confirmation. Local profile edits and clock manipulation remain possible. A failed local commit ends the session and reloads from the last valid disk generation on rejoin. This is a cooperative save model with no shared ledger.
+
+### Same-PC joins
+
+Joining a loopback address or an address assigned to this machine uses the persistent test_guest profile. The game restores the primary profile and input bindings on exit. Explicit debug guest launches keep their own slot. The Join screen previews the selected name and save type. Admission still rejects duplicate character IDs. Client saves occur after welcome to avoid a failed join invalidating another writer’s revision.

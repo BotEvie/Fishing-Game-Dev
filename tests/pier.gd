@@ -67,11 +67,69 @@ func play(mode: int) -> void:
 			S.AIM: view._press(sim.shadow)
 	check(game.session!=null and game.store.data.game.bag.size()>before and view.heading.text.begins_with("Landed"),"saved "+FishingTrial.MODES[mode])
 
+func market() -> void:
+	var session: GameSession = game.session
+	var actor := session.actors[1] as Angler
+	session.fishing.request("sell","worm")
+	await frames(4)
+	check(game.store.data.game.shop.coins==0 and game.store.data.game.bait.Worm==30,"remote sale denied")
+	actor.position = Vector3(0,0,-3)
+	await tap(KEY_E)
+	check(game.fishing_view.controls[1].disabled and game.fishing_view.controls[2].disabled,"unowned rods locked")
+	await play(5)
+	await tap(KEY_ESCAPE)
+	var fish: Dictionary = game.store.data.game.bag[0]
+	actor.position = Vector3(-2.5,0,2.87)
+	await tap(KEY_E)
+	game.merchant._tab(1)
+	game.merchant._request("sell_fish",fish.id)
+	check(game.store.data.game.bag.size()==1,"fish sale awaits confirmation")
+	game.merchant._request("sell_fish",fish.id)
+	await frames(4)
+	var offer: int = Tackle.DATA.data.fish[fish.species]
+	check(game.store.data.game.bag.is_empty() and game.store.data.game.shop.coins==offer,"sale proceeds")
+	game.merchant._tab(0)
+	game.merchant._request("buy","worm")
+	await frames(4)
+	check(game.store.data.game.bait.Worm==31 and game.store.data.game.shop.coins==offer-2,"replenish from proceeds")
+	await tap(KEY_ESCAPE)
+	for key in ["reeds","flax"]:
+		actor.position = Tackle.PATCHES[key].at
+		await tap(KEY_E)
+	check(game.store.data.game.shop.reed==3 and game.store.data.game.fiber==3,"both patches")
+	actor.position = Vector3(-2.5,0,2.87)
+	await tap(KEY_E)
+	game.merchant._tab(2)
+	for key in ["timing","relaxed"]:
+		game.merchant._request("craft",key)
+		await frames(4)
+	await tap(KEY_ESCAPE)
+	actor.position = Vector3(0,0,-3)
+	await tap(KEY_E)
+	check(game.fishing_view.selected==2 and not game.fishing_view.controls[1].disabled,"auto equip after spear and both alternatives unlocked")
+	await play(2)
+	await tap(KEY_ESCAPE)
+	game.finish()
+	await frames(4)
+	var saved: Dictionary = ProfileStore.new(folder).load_profile().game
+	check(saved.shop.rod=="relaxed" and saved.shop.owned.timing and saved.shop.coins==offer-2 and saved.shop.harvest.size()==2,"market reload")
+
 func run() -> void:
 	game = load("res://scenes/bootstrap/main.tscn").instantiate()
 	root.add_child(game)
 	game.store = ProfileStore.new(folder)
 	game.store.load_profile()
+	game.ui.store = game.store
+	game.start("solo","",0)
+	await frames(5)
+	await market()
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+	game.store = ProfileStore.new(folder)
+	var test_profile: Dictionary = game.store.load_profile()
+	test_profile.game.xp = 10 # Four minimum-value catches now reach the level 3 kit.
+	test_profile.game.shop.owned.timing = true
+	test_profile.game.shop.owned.relaxed = true
 	game.ui.store = game.store
 	game.start("solo","",0)
 	await frames(5)
@@ -86,7 +144,7 @@ func run() -> void:
 	game.fishing_view._action()
 	await frames(5)
 	await tap(KEY_ESCAPE)
-	check(game.store.data.game.bait.Worm==29 and game.store.data.game.xp==0 and not session.fishing.busy(),"cancel keeps only the debit")
+	check(game.store.data.game.bait.Worm==29 and game.store.data.game.xp==10 and not session.fishing.busy(),"cancel keeps only the debit")
 	for m in [0,1,2,3]:
 		await play(m)
 	check(catches==4 and game.store.data.game.bait.Worm==26 and game.store.data.game.bait["Dry fly"]==29,"all rod and fly costs")

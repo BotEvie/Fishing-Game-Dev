@@ -18,7 +18,7 @@ var mode := ""
 var address := "127.0.0.1"
 var port := "24567"
 
-signal play(kind: String, address: String, port: int)
+signal play(kind: String, address: String, port: int, nickname: String)
 signal leave
 signal resume
 
@@ -141,7 +141,7 @@ func menu(info := "") -> void:
 	var spacer := Control.new()
 	spacer.custom_minimum_size.y = 20
 	column.add_child(spacer)
-	button(column,"Play solo",func(): play.emit("solo","",0),true,59)
+	button(column,"Play solo",func(): play.emit("solo","",0,""),true,59)
 	button(column,"Fishing lab",func(): get_tree().change_scene_to_file("res://scenes/fishing/lab.tscn"))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation",10)
@@ -166,6 +166,17 @@ func connect_page(kind: String) -> void:
 	label(column,"UDP port",15,GOLD)
 	var field := line(column,port,5)
 	hint = label(column,"Direct connection   •   Up to 16 players",15)
+	if ip:
+		var guest := ProfileStore.new(store.local_guest_path())
+		guest.load_profile()
+		var guest_name: String = guest.data.name if guest.active>=0 else "Guest"
+		var update_profile := func(value: String):
+			var local := store.needs_local_guest(value.strip_edges())
+			hint.text = "This PC  •  Separate guest save" if local else "Direct connection   •   Up to 16 players"
+			if nick.text==store.data.name or nick.text==guest_name:
+				nick.text = guest_name if local else store.data.name
+		ip.text_changed.connect(update_profile)
+		update_profile.call(address)
 	button(column,"Start hosting" if kind == "host" else "Connect",func():
 		if not ProfileStore.valid_name(nick.text.strip_edges()):
 			hint.text = "Choose a valid name without special symbols."
@@ -176,8 +187,7 @@ func connect_page(kind: String) -> void:
 		if not address.is_valid_ip_address() or not port.is_valid_int() or int(port)<1024 or int(port)>65535:
 			hint.text = "Check IP address and port (1024–65535)."
 			return
-		store.data.name = nick.text.strip_edges()
-		play.emit(kind,address,int(port)),true)
+		play.emit(kind,address,int(port),nick.text.strip_edges()),true)
 	button(column,"Back",menu)
 
 func settings(in_game: bool, info := "") -> void:

@@ -21,6 +21,7 @@ var attempt := 0
 var available := {}
 var familiarity := {}
 var style_rank := 0
+var reel_rank := 0
 var focus_rank := 0
 var control_rank := 0
 var targets: Array[String] = []
@@ -116,7 +117,7 @@ func _reserve() -> void:
 	familiar = mode!=4 and (familiar or ranks>0)
 	var difficulty: float = rules.species[targets[0]].difficulty
 	var bonus := (0.035 if trained else 0.0) + (0.07 if pro else 0.0) + (0.045 if familiar and mode != 4 else 0.0) + (0.11 if assist else 0.0)
-	bonus += 0.014*maxi(0,ranks-1) + 0.012*maxi(0,style_rank-1)
+	bonus += reel_rank*0.045 + 0.014*maxi(0,ranks-1) + 0.012*maxi(0,style_rank-1)
 	width = clampf((rules.arc_width if mode == 1 else rules.tracking_width)/difficulty + bonus,0.12,0.65)
 	speed = difficulty * (0.82 if pro else 1.0) * (0.78 if assist else 1.0)
 	aim_radius = 0.20 + bonus
@@ -190,7 +191,7 @@ func deploy_time() -> float:
 	return rules.net_deploy if mode == 4 else rules.cast_seconds
 
 func hook_window() -> float:
-	return (rules.bite_seconds+focus_rank*0.25) * (1.8 if assist else 1.0)
+	return (rules.bite_seconds+focus_rank*0.25+reel_rank*0.3) * (1.8 if assist else 1.0)
 
 func direct_steering() -> bool:
 	return stage == Stage.TRACK and mode == 0

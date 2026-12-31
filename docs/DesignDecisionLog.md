@@ -47,4 +47,11 @@ Phase 1 uses the provisional title Pinewater, Cedar Landing test map, one raccoo
 - Use independent length and weight records. Track all five fixture species for completion. Keep gear outside catch slots. Two bait types and fiber stack by type.
 - Use a seven-level player curve, two ranks in each of three skills, four-level style and species curves, and a reversible tuned kit at level 3. See [balance](BalanceSpecification.md). These are trial values.
 - Use session-scoped host simulation and an owner-side save revision. A disconnect cancels the active attempt and keeps costs already saved. No cross-session delivery queue or automatic resume.
-- Phase 4 remains unapproved. Economics, restocking and craft-specific gear are deferred to that gate.
+
+
+## Phase 4 • 2026-12-31
+
+- Owner confirmed Phase 3 Windows testing, requested a faster roll and authorized commerce. Retain the three alternatives through equipment crafting. Keep practice unrestricted.
+- Provisional choices include a free A rod, immediate access to crafting B and C, automatic equipment selection, chum priority and one fixed offer per species. This lets a fresh character choose a preferred rod without grinding for coins.
+- Keep the last selected rod on migration. Earlier saves only record one method. Granting both alternatives to every existing player would skip their crafting tutorial.
+- Keep gatherable timers personal so a guest cannot deplete another player’s supply. Host time controls eligibility. Review these defaults with [Phase 4](PhaseReports/Phase4.md) before the Woodland slice.

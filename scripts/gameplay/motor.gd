@@ -1,6 +1,11 @@
 class_name Motor
 extends RefCounted
 
+const SPRINT_SPEED := 5.8
+const ROLL_TIME := 0.32
+const ROLL_START := 14.5
+const ROLL_END := 9.0
+
 var direction := Vector2.ZERO
 var sprint := false
 var sit := false
@@ -17,7 +22,7 @@ func action(kind: String) -> bool:
 		sit = not sit
 		return true
 	if kind == "dodge" and cooldown <= 0 and not sit:
-		dash = 0.32
+		dash = ROLL_TIME
 		cooldown = 0.95
 		if direction.length() > 0.01:
 			facing = direction.normalized()
@@ -33,13 +38,13 @@ func advance(body: CharacterBody3D, dt: float) -> void:
 	state = "idle"
 	if dash > 0:
 		state = "dodge"
-		motion = facing * 8.0
+		motion = facing * lerpf(ROLL_END,ROLL_START,dash/ROLL_TIME)
 		dash -= dt
 	elif sit:
 		state = "sit"
 	elif direction.length_squared() > 0.001:
 		state = "run" if sprint else "walk"
 		facing = direction.normalized()
-		motion = direction * (5.8 if sprint else 3.25)
+		motion = direction * (SPRINT_SPEED if sprint else 3.25)
 	body.velocity = Vector3(motion.x, 0, motion.y)
 	body.move_and_slide()

@@ -13,13 +13,21 @@ var active := -1
 func _init(path := "user://profiles/local") -> void:
 	folder = path
 
+func local_guest_path() -> String:
+	return folder.get_base_dir().path_join("test_guest")
+
+func needs_local_guest(address: String) -> bool:
+	if folder==local_guest_path() or not address.is_valid_ip_address():
+		return false
+	return address.begins_with("127.") or address=="::1" or address in IP.get_local_addresses()
+
 func _path(slot: int) -> String:
 	return folder.path_join("profile_%d.json" % slot)
 
 func valid(value: Variant) -> bool:
 	if not value is Dictionary or value.size() != 8 or not Progression.valid(value.get("game")):
 		return false
-	if not number(value.get("schema"), 2, 2) or not number(value.get("revision"), 0, 2147483646):
+	if not number(value.get("schema"), 3, 3) or not number(value.get("revision"), 0, 2147483646):
 		return false
 	if int(value.revision) != value.revision or not value.get("id") is String or value.id.length() != 32 or not value.id.is_valid_hex_number():
 		return false
@@ -52,17 +60,24 @@ func _read(slot: int) -> Variant:
 		return null
 	var result: Variant = parsed.data
 	if result is Dictionary and result.size()==7 and number(result.get("schema"),1,1):
-		result.schema = 2
+		result.schema = 3
 		result.game = Progression.fresh()
 		if result.get("keys") is Dictionary and result.keys.size()==8:
 			for key in [KEY_Q,KEY_J,KEY_I,KEY_B,KEY_U,KEY_P,KEY_H,KEY_L,KEY_K]:
 				if not float(key) in result.keys.values():
 					result.keys.journal = key
 					break
+	if result is Dictionary and number(result.get("schema"),2,2) and result.get("game") is Dictionary and not result.game.has("shop"):
+		result.schema = 3
+		result.game.shop = Tackle.fresh()
+		if Progression.integer(result.game.get("mode"),2):
+			var rod: String = Tackle.RODS[int(result.game.mode)]
+			result.game.shop.owned[rod] = true
+			result.game.shop.rod = rod
 	return result
 
 func load_profile() -> Dictionary:
-	data = {"schema":2,"game":Progression.fresh(), "revision":0, "id":Crypto.new().generate_random_bytes(16).hex_encode(),
+	data = {"schema":3,"game":Progression.fresh(), "revision":0, "id":Crypto.new().generate_random_bytes(16).hex_encode(),
 		"name":"Angler", "sensitivity":1.0, "invert":false, "keys":DEFAULT_KEYS.duplicate()}
 	var bad := false
 	active = -1
@@ -72,7 +87,7 @@ func load_profile() -> Dictionary:
 		if not FileAccess.file_exists(_path(slot)):
 			continue
 		var candidate: Variant = _read(slot)
-		if candidate is Dictionary and number(candidate.get("schema"), 3, INF):
+		if candidate is Dictionary and number(candidate.get("schema"), 4, INF):
 			writable = false
 		if not valid(candidate):
 			bad = true
@@ -94,7 +109,7 @@ func save() -> bool:
 	# Refuse a stale writer after another process advances this character.
 	for slot in 2:
 		var prior: Variant = _read(slot)
-		if prior is Dictionary and number(prior.get("schema"), 3, INF):
+		if prior is Dictionary and number(prior.get("schema"), 4, INF):
 			return false
 		if valid(prior) and (prior.id != data.id or prior.revision > data.revision):
 			return false

@@ -1,6 +1,6 @@
 # Acceptance and test strategy
 
-See [Phase 0 diagnostics](PhaseReports/Phase0.md), [Phase 1 results](PhaseReports/Phase1.md), [Phase 2 evidence](PhaseReports/Phase2.md) and [Phase 3 results](PhaseReports/Phase3.md). Run from the repository root with Godot 4.7 on PATH. The Phase 1 suite uses a fixed fixture seed in Landing and fixed simulation steps. The two-process test uses real elapsed time.
+See [Phase 0 diagnostics](PhaseReports/Phase0.md), [Phase 1 results](PhaseReports/Phase1.md), [Phase 2 evidence](PhaseReports/Phase2.md) [Phase 3 results](PhaseReports/Phase3.md) and [Phase 4 results](PhaseReports/Phase4.md). Run from the repository root with Godot 4.7 on PATH. The Phase 1 suite uses a fixed fixture seed in Landing and fixed simulation steps. The two-process test uses real elapsed time.
 
 ```sh
 godot --headless --path . --import
@@ -9,6 +9,7 @@ godot --headless --path . --fixed-fps 60 --script res://tests/fishing.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/lab_ui.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/progression.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/pier.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/economy.gd
 python3 tests/loopback.py
 ```
 
@@ -33,3 +34,7 @@ Reference PC for approval is Windows 11 x64, Ryzen 5 3600, GTX 1650 4 GB, 16 GB 
 Use a fixed camera route and seed, warm up one minute and capture three five-minute runs per population of 1, 2, 8 and 16 including host. Cluster at one hole then distribute across available zones from Phase 6. For one player traverse sequentially. Record build, driver, settings, CPU/GPU frame times, p50/p95/p99, memory, per-peer bandwidth, RTT, dropped updates, errors and duplicated or missing commits. Compare loopback with latency/loss trials. Distinguish bots, same-machine clients and independent rendered PCs. Simulations cannot establish real client frame rate.
 
 Development-only tools should expose approved test teleports, fish fixtures, stock, seed, weather, time, levels, inventory and bots. At every gate report commands, exact counts, environment, manual observations, omissions and remaining risks.
+
+## Phase 4 regression coverage
+
+Run the commands above. The motor fixture compares real travel against sprint over the same physics ticks. Economy tests use fixed time and exercise price calculation, level and ownership gates, inventory boundaries, exact fish conversion, cooldowns, boosts and migration. The pier suite drives a new character from spear fishing through a confirmed sale, purchase, harvest, crafting, a relaxed catch and reload. Its separate all-method fixture starts with both alternate rods and 10 XP so even four minimum XP fish reach the level 3 kit. The first loopback scenario opens two game windows against the same temporary save folder and exercises local join, leave and rejoin. The last scenario replays simultaneous purchases on independent profiles. Follow the [Windows walkthrough](PhaseReports/Phase4.md) to evaluate the feel of the burst, recipe costs and UI.

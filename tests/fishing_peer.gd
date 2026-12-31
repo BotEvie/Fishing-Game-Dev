@@ -7,6 +7,7 @@ var joined_at := 0
 var started := 0
 var finished := false
 var left := false
+var market := false
 var interrupted := false
 var done := false
 var folder: String
@@ -22,13 +23,17 @@ func run() -> void:
 	folder = "user://tests/online-%d-%d" % [OS.get_process_id(),Time.get_ticks_usec()]
 	store = ProfileStore.new(folder)
 	store.load_profile()
+	market = args[2]=="market"
+	if market:
+		store.data.game.shop.coins = 10
 	store.save()
 	root.add_child(Landing.new())
 	root.add_child(session)
 	session.fishing.store = store
 	session.ended.connect(_fail)
 	session.transport.departed.connect(func(_id): left = true)
-	session.fishing.updated.connect(_fail)
+	if not market:
+		session.fishing.updated.connect(_fail)
 	session.fishing.landed.connect(_landed)
 	session.start(args[0],"127.0.0.1",int(args[1]),store.data)
 	if server and session.failure.is_empty():
@@ -59,6 +64,9 @@ func _physics_process(_dt: float) -> bool:
 	if not joined_at:
 		return false
 	var t := session.frame-joined_at
+	if market:
+		market_step(t)
+		return false
 	if t<125:
 		session.move = Vector2(0.16,-0.98) if not server else Vector2.UP
 		return false
@@ -70,7 +78,7 @@ func _physics_process(_dt: float) -> bool:
 		requested = true
 		if interrupted and server:
 			return false
-		channel.request("cast","Relaxed" if interrupted else "Spear")
+		channel.request("cast","Tracking" if interrupted else "Spear")
 	var sim := channel.local
 	if sim and not channel.awaiting_end:
 		started += 1
@@ -97,3 +105,31 @@ func _pass(role: String, title: String) -> void:
 		DirAccess.remove_absolute(folder.path_join(file))
 	DirAccess.remove_absolute(folder)
 	quit()
+
+func market_step(t: int) -> void:
+	session.move = Vector2.LEFT if t<(56 if server else 34) else Vector2.ZERO
+	if t<85:
+		return
+	var channel := session.fishing
+	if not requested:
+		requested = true
+		channel.request("buy","worm" if server else "fiber")
+		# Duplicate the request with its original revision.
+		channel._send(1,channel.pending.duplicate(true))
+		return
+	if t<145 or channel.busy():
+		return
+	var saved: Dictionary = ProfileStore.new(folder).load_profile().game
+	if saved.rev!=1 or saved.shop.coins!=(8 if server else 6) or saved.fiber!=(0 if server else 1) or saved.bait.Worm!=(31 if server else 30):
+		_fail("incorrect balance or inventory "+str(session.actors[session.own_id].position))
+		return
+	if server and not finished and channel.profiles.size()==2:
+		for id in channel.profiles:
+			if channel.profiles[id].rev!=1 or channel.profiles[id].shop.coins!=(8 if id==1 else 6):
+				_fail("projection mismatch")
+				return
+		finished = true
+	if not server and t>190:
+		_pass("guest","private purchase saved once")
+	elif server and left and finished:
+		_pass("host","independent balances and stale requests ignored")

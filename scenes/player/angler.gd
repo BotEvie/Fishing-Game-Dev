@@ -3,6 +3,9 @@ extends CharacterBody3D
 
 const S = preload("res://scripts/core/shapes.gd")
 const BODY_SCALE := 0.81
+var cap: MeshInstance3D
+var brim: MeshInstance3D
+var gold_cap := false
 var title: String
 var authority: bool
 var target: Vector3
@@ -59,8 +62,8 @@ func setup(display: String, own: bool, host: bool) -> void:
 		S.ball(torso,Vector3(i*0.185,1.35,0.422),Vector3.ONE*0.036,"ffffff")
 		S.ball(torso,Vector3(i*0.105,1.18,0.376),Vector3(0.32,0.205,0.18),cream)
 	S.ball(torso,Vector3(0,1.245,0.454),Vector3(0.14,0.11,0.1),dark)
-	S.tube(torso,Vector3(0,1.69,0),Vector3(0.68,0.18,0.67),"3b6756",0.71)
-	S.ball(torso,Vector3(0,1.64,0.32),Vector3(0.68,0.057,0.43),"345647")
+	cap = S.tube(torso,Vector3(0,1.69,0),Vector3(0.68,0.18,0.67),"3b6756",0.71)
+	brim = S.ball(torso,Vector3(0,1.64,0.32),Vector3(0.68,0.057,0.43),"345647")
 	S.box(torso,Vector3(0,1.707,0.292),Vector3(0.13,0.085,0.022),"ffd576")
 	S.box(torso,Vector3(0,0.71,-0.292),Vector3(0.48,0.47,0.21),"634137")
 	S.box(torso,Vector3(0,0.8,-0.33),Vector3(0.51,0.2,0.19),"ac6840")
@@ -92,9 +95,18 @@ func _process(dt: float) -> void:
 		roll = 0
 	previous = state
 	if state == "dodge":
-		roll = minf(1.0,roll+dt/0.32)
+		roll = minf(1.0,roll+dt/Motor.ROLL_TIME)
 		rig.rotation.x = TAU*roll
 		rig.position = Vector3.UP*0.9 - rig.basis.y*0.9
 	else:
 		rig.rotation.x = 0
 		rig.position.z = 0
+
+func wear_cap(gold: bool) -> void:
+	if gold_cap==gold:
+		return
+	gold_cap = gold
+	for part in [cap,brim]:
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color("ffad30" if gold else ("3b6756" if part==cap else "345647"))
+		part.material_override = material

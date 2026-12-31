@@ -1,0 +1,30 @@
+{
+  "currency":"coins",
+  "fish":{"bluegill":8,"perch":12,"bass":20,"herring":8,"mackerel":14},
+  "markup":1.15,
+  "cooldown":25,
+  "items":{
+    "worm":{"title":"Worm","buy":2,"sell":1,"effect":"Basic rod bait"},
+    "fly":{"title":"Dry fly","from_recipe":"tie","sell":1,"effect":"Used for fly fishing"},
+    "reed":{"title":"Reed","buy":3,"sell":1,"effect":"Gather by the shoreline"},
+    "fiber":{"title":"Fiber","buy":4,"sell":2,"effect":"Gather flax or cast a net"},
+    "chum":{"title":"Chum","from_recipe":"scent","sell":1,"effect":"Rod bait • bites 30% sooner"},
+    "reel":{"title":"Brass reel","buy":24,"level":2,"effect":"Rod and fly • wider target, +0.3s hook"},
+    "pack":{"title":"Creel extension","buy":32,"effect":"Adds four permanent bag slots"},
+    "cap":{"title":"Marigold cap","buy":16,"effect":"Wear a golden fishing cap"},
+    "tracking":{"title":"Pond rod","rod":0,"effect":"A  /  Tracking"},
+    "timing":{"title":"Clockwork rod","rod":1,"craft_only":true,"effect":"B  /  Circular timing"},
+    "relaxed":{"title":"Willow rod","rod":2,"craft_only":true,"effect":"C  /  Automatic reel, 15s total"},
+    "tide":{"title":"Tide reel","level":3,"craft_only":true,"requires":"reel","effect":"Upgrade • wider target, +0.6s hook"},
+    "master":{"title":"Grandfather’s rod","reserved":true},
+    "keepsake":{"title":"Keepsake lure","reserved":true}
+  },
+  "recipes":{
+    "timing":{"needs":{"reed":2,"fiber":1},"output":"timing","count":1},
+    "relaxed":{"needs":{"reed":1,"fiber":2},"output":"relaxed","count":1},
+    "scent":{"needs":{"worm":1,"reed":1},"output":"chum","count":2},
+    "tie":{"needs":{"fiber":1,"reed":1},"output":"fly","count":3},
+    "tide":{"needs":{"reed":3,"fiber":3},"output":"tide","count":1},
+    "cut":{"fish":["bluegill","herring"],"output":"chum","count":4}
+  }
+}

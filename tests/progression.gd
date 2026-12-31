@@ -73,7 +73,7 @@ func rules() -> void:
 		full = R.settle(full,full.rev,owner,row(5))
 		if i==5:
 			check(R.deploy(full,4,"coast",21).is_empty(),"net reserves material slot too")
-	check(R.used(full)==R.capacity(full) and R.deploy(full,1,"pond",21).is_empty() and full.bait.Worm==30,"full bag rejects before cost")
+	check(R.used(full)==R.capacity(full) and R.deploy(full,0,"pond",21).is_empty() and full.bait.Worm==30,"full bag rejects before cost")
 	for i in 60:
 		full = R.change(full,"release",full.bag.front().id)
 		full = R.deploy(full,5,"pond",22+i)
@@ -107,7 +107,7 @@ func migration() -> void:
 	file.store_string(JSON.stringify(old))
 	file.close()
 	var p := store.load_profile()
-	check(p.schema==2 and p.name=="Alder" and p.id==owner and p.keys.forward==KEY_Q and p.keys.journal!=KEY_Q and store.valid(p),"schema 1 migration preserves custom controls")
+	check(p.schema==3 and p.name=="Alder" and p.id==owner and p.keys.forward==KEY_Q and p.keys.journal!=KEY_Q and store.valid(p),"schema 1 migration preserves custom controls")
 	check(store.save() and FileAccess.get_file_as_string(folder+"/profile_0.json")==JSON.stringify(old),"migration leaves original generation intact")
 	var cast := R.deploy(p.game,0,"pond",10)
 	check(store.commit(0,cast),"persist deployment")

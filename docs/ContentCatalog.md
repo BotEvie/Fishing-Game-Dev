@@ -39,3 +39,17 @@ The [species definitions](../data/fishing/trials.tres) now carry measurement ran
 | Saltwind Cove | Atlantic herring | 100–360 | 15–490 | 10 / 8 / 8 | 40 |
 
 When adding species to a released catalog, migrate existing book entries and validate stored records against any new bounds. Keep ID changes explicit. Update the session content version alongside incompatible changes.
+
+## Phase 4 • Cedar Landing
+
+[Pip’s stock and recipes](../data/commerce/tackle.json) use the live species IDs. Pip is a river otter with a striped stall, a buying counter, a workbench and a loadout screen. The new merchant, props, harvest patches and gold cap use original geometry and engine materials. No external assets added.
+
+| Source | Items and access |
+|---|---|
+| Personal harvest | Reeds, flax for fiber and worms. Net catches also yield fiber. |
+| Buy or sell | Worm, dry fly, reed, fiber and chum stack separately. Sell individual fish by ID. |
+| Permanent purchases | Brass reel at player level 2, creel extension and Marigold cap. |
+| Workbench | Clockwork and Willow rods, Tide reel, scented chum and tied dry flies. Use Sell to cut individual bluegill or herring. |
+| Reserved | Grandfather’s rod and Keepsake lure are rejection fixtures. No production mastery rewards yet. |
+
+All recipes use Pip’s stall. New players own the Pond rod, fly rod, net and spear. The [balance sheet](BalanceSpecification.md) records exact costs. Gear has no durability or resale.

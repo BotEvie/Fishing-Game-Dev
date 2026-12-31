@@ -1,6 +1,6 @@
 # Phase 3 • Persistent fishing and progression
 
-**2026-12-30 · Ready for owner review.** The owner confirmed the revised Phase 2 project and executable on Windows 11 and authorized Phase 3. Phase 4 has not started.
+**2026-12-30 · Owner confirmed Windows testing and authorized Phase 4.** The owner confirmed the revised Phase 2 project and executable on Windows 11 and authorized Phase 3.
 
 [Launch and control guide](../../README.md) · [Balance defaults](../BalanceSpecification.md) · [Technical details](../TechnicalDesignDocument.md) · [Decision log](../DesignDecisionLog.md) · [Roadmap](../DevelopmentRoadmap.md)
 

@@ -1,17 +1,20 @@
 extends Node
 
 var store := ProfileStore.new()
+var primary_store: ProfileStore
 var ui := LandingUI.new()
 var session: GameSession
 var orbit: Orbit
 var fishing_view
 var journal: AnglerJournal
+var market: LandingMarket
+var merchant: MerchantUI
 var preview := Node3D.new()
 var menu_camera := Camera3D.new()
 
 func _ready() -> void:
 	if OS.is_debug_build() and "--guest" in OS.get_cmdline_user_args():
-		store = ProfileStore.new("user://profiles/test_guest")
+		store = ProfileStore.new(store.local_guest_path())
 	store.load_profile()
 	store.bind_actions()
 	add_child(Landing.new())
@@ -32,11 +35,23 @@ func _ready() -> void:
 	ui.resume.connect(resume)
 	ui.menu(store.notice)
 
-func start(kind: String, address: String, port: int) -> void:
+func start(kind: String, address: String, port: int, nickname := "") -> void:
 	if session:
 		return
-	var saved := store.save()
+	if kind=="join" and store.needs_local_guest(address):
+		primary_store = store
+		store = ProfileStore.new(primary_store.local_guest_path())
+		store.load_profile()
+		store.bind_actions()
+		ui.store = store
+	if nickname:
+		store.data.name = nickname
+	# A rejected join must never advance the active player's save revision.
+	var saved := kind!="join" and store.save()
 	preview.hide()
+	market = LandingMarket.new()
+	market.store = store
+	add_child(market)
 	ui.mode = kind
 	ui.panel("connecting")
 	ui.label(ui.column,"Connecting…",28)
@@ -46,17 +61,26 @@ func start(kind: String, address: String, port: int) -> void:
 	add_child(session)
 	session.ended.connect(finish)
 	session.feedback.connect(ui.notify)
+	session.fishing.updated.connect(func(text):
+		if ui.screen=="game":
+			ui.notify(text))
 	session.joined.connect(func():
 		orbit = Orbit.new()
 		add_child(orbit)
 		resume()
-		if saved:
-			ui.notify("Walk onto the pier to fish. The far end reaches Saltwind Cove.")
+		if saved or (kind=="join" and store.save()):
+			ui.notify("Fish at the pier. Visit Pip on the left to sell and craft.")
 		else:
 			ui.notify("Profile could not be saved. Changes are temporary."))
 	session.start(kind,address,port,store.data)
 
 func finish(message := "") -> void:
+	if merchant:
+		merchant.queue_free()
+		merchant = null
+	if market:
+		market.queue_free()
+		market = null
 	if fishing_view:
 		fishing_view.queue_free()
 		fishing_view = null
@@ -69,6 +93,12 @@ func finish(message := "") -> void:
 	if orbit:
 		orbit.queue_free()
 		orbit = null
+	if primary_store:
+		store = primary_store
+		primary_store = null
+		store.load_profile()
+		store.bind_actions()
+		ui.store = store
 	preview.show()
 	menu_camera.current = true
 	ui.menu(message)
@@ -105,6 +135,23 @@ func open_journal() -> void:
 
 func interact() -> void:
 	var avatar: Angler = session.actors[session.own_id]
+	if session.fishing.busy():
+		return
+	var site := Tackle.nearby(avatar.position)
+	if site and not avatar.state in ["sit","dodge"]:
+		session.move = Vector2.ZERO
+		session.sprint = false
+		if site=="stall":
+			ui.clear("merchant")
+			merchant = MerchantUI.new()
+			merchant.channel = session.fishing
+			merchant.closed.connect(func():
+				merchant = null
+				resume())
+			add_child(merchant)
+		else:
+			session.fishing.request("gather",site)
+		return
 	var water := FishingChannel.water_at(avatar.position)
 	if water.is_empty() or avatar.state in ["sit","dodge"]:
 		session.action("interact")
@@ -128,6 +175,11 @@ func interact() -> void:
 	fishing_view.get_node("Camera").current = true
 
 func _input(event: InputEvent) -> void:
+	if merchant:
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			merchant.dismiss()
+		return
 	if journal:
 		if event.is_action_pressed("journal") or event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
@@ -198,6 +250,11 @@ func _process(dt: float) -> void:
 	ui.status.text += "    /    Lv %d    ·    %d/%d slots" % [Progression.level("player",store.data.game.xp),Progression.used(store.data.game),Progression.capacity(store.data.game)]
 	ui.prompt.visible = (not spot.is_empty() or session.sign.available(avatar.position)) and not avatar.state in ["dodge","sit"]
 	ui.prompt.text = ui.key_name("interact")+"   or click    ·    "+(session.sign.prompt if spot.is_empty() else "Fish at "+Progression.RULES.waters[spot].title)
+	ui.status.text += "    ·    %d coins" % store.data.game.shop.coins
+	var site := Tackle.nearby(avatar.position)
+	if site and not avatar.state in ["dodge","sit"]:
+		ui.prompt.visible = true
+		ui.prompt.text = ui.key_name("interact")+"   or click    ·    "+("Pip’s Tackle  /  Shop & craft" if site=="stall" else "Gather "+site)
 	ui.timer -= dt
 	if ui.timer < 0:
 		ui.toast.hide()

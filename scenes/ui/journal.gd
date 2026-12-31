@@ -82,6 +82,7 @@ func dismiss() -> void:
 
 func _bag() -> void:
 	label(column,"%d / %d slots    ·    Worms  %d      Dry flies  %d      Fiber  %d" % [R.used(p),R.capacity(p),p.bait.Worm,p.bait["Dry fly"],p.fiber],18,GOLD)
+	label(column,"%d coins     ·     Reeds  %d     ·     Chum  %d     ·     Visit Pip beside the pier to sell or craft." % [p.shop.coins,p.shop.reed,p.shop.chum],16)
 	if p.bag.is_empty():
 		label(column,"Your bag has room for a first catch. Walk onto the pier and interact to fish.",17)
 		return
@@ -153,6 +154,8 @@ func _gear() -> void:
 		_cell(line,method.capitalize(),100)
 		_cell(line,R.RULES.equipment[method].tool,175)
 		_bar(line,"style",p.styles[method],295)
+	var reel: String = Tackle.DATA.data.items[p.shop.reel].title if p.shop.reel else "Standard reel"
+	label(column,"%s   ·   %s   ·   %s" % [Tackle.DATA.data.items[p.shop.rod].title,reel,"Marigold cap" if p.shop.cap else "Green cap"],16)
 	label(column,"Last equipped    ·    "+FishingTrial.MODES[int(p.mode)]+"    /    "+("Tuned kit" if p.gear else "Starter kit"),17,GOLD)
 	label(column,"Tuned gear widens targets, improves reeling and slows net drift.",16)
 	var level_needed: int = R.BALANCE.data.gear_level

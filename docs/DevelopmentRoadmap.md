@@ -1,6 +1,6 @@
 # Development tracker
 
-Phase 0 approved on 2026-12-30. The owner authorized Phase 2 following the [Phase 1 review](PhaseReports/Phase1.md). The owner confirmed the [Phase 2](PhaseReports/Phase2.md) updates on Windows 11 and authorized Phase 3. [Persistent progression](PhaseReports/Phase3.md) awaits review. Phases 4–10 are unstarted and individually gated. Dependencies indicate technical prerequisites. Explicit owner approval is required after every phase even when a prerequisite is already met. Full [prompt §5](FishingRPG_DevelopmentPrompt.md) acceptance criteria remain in force.
+Phase 0 approved on 2026-12-30. The owner authorized Phase 2 following the [Phase 1 review](PhaseReports/Phase1.md). The owner confirmed the [Phase 2](PhaseReports/Phase2.md) updates on Windows 11 and authorized Phase 3. The owner confirmed [Phase 3](PhaseReports/Phase3.md) on Windows and authorized Phase 4. [Commerce](PhaseReports/Phase4.md) awaits review. Phases 5–10 are unstarted and individually gated. Dependencies indicate technical prerequisites. Explicit owner approval is required after every phase even when a prerequisite is already met. Full [prompt §5](FishingRPG_DevelopmentPrompt.md) acceptance criteria remain in force.
 
 | Phase | Depends on | Delivery and exit evidence |
 |---|---|---|
@@ -16,11 +16,11 @@ Phase 0 approved on 2026-12-30. The owner authorized Phase 2 following the [Phas
 | 9 Goals | 3–8 | Complete qualifying collection, master tools and retreat. Test optional story, saved layout, guest permissions and old profiles. |
 | 10 Release | Approved content and goals | Windows offline and Steam testing, controller/accessibility, art, licenses, migration, load, recovery and packaging. Headless feasibility report. Publishing requires separate authorization. |
 
-## Phase 3 review and next steps
+## Phase 4 review and next steps
 
-1. Verify the first catch, bag, release, personal stock, XP, gear and save/reload loop on Windows 11. Compare guest and host progress.
-2. Review the provisional bait, capacity, reset and progression values in the [balance specification](BalanceSpecification.md).
-3. After explicit Phase 4 authorization, add NPC sales, gathering, purchases, crafting and equipment upgrades. Move selection of A/B/C to crafted equipment.
+1. Check the roll burst and the merchant walkthrough on Windows 11. Test an upgraded profile and a separate guest.
+2. Review prices, harvest time and the crafted rod unlocks in the [balance specification](BalanceSpecification.md).
+3. Await explicit Phase 5 approval before integrating the Woodland slice and testing larger groups.
 
 ## Highest risks
 

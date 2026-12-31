@@ -47,3 +47,24 @@ These defaults apply to live sessions. The [progression table](../data/balance/p
 - Start with 12 bag slots, 30 worms and 30 dry flies. A permanent starter kit supports all six methods in valid water. At player level 3, the tuned kit can be equipped or removed. Island eligibility depends only on level. Woodland, Jungle, Bayou, Tropical and Mediterranean require levels 1, 2, 4, 5 and 7 respectively. Only the test shore exists.
 - One length percentile per fish drives a correlated weight using the percentile raised to 2.5. Store integer millimeters and grams. The cast seed fixes the measurements, which are materialized at settlement. Each net landing grants individual awards plus at most one fiber. When fewer than four fish remain, reserve only available targets.
 - Daily counts advance on accepted deployment to the later of the host UTC date and the saved period. Changing sessions does not refresh the counters. At the day boundary an active cast finishes against the original period. Clock manipulation remains possible.
+
+## Phase 4 • provisional prices and movement
+
+Use the [editable catalog](../data/commerce/tackle.json). Start with zero coins. Pip pays 8 per bluegill or herring, 12 per perch, 14 per mackerel and 20 per bass. Records and size do not affect price. Every catch pays for at least two standard baits.
+
+| Item | Buy / sell per unit | Other source or effect |
+|---|---|---|
+| Worm | 2 / 1 | Four per patch |
+| Reed | 3 / 1 | Three per patch |
+| Fiber | 4 / 2 | Three per flax patch, also found by net |
+| Dry fly | 3 / 1 | One fiber + one reed produces three |
+| Chum | 3 / 1 | One worm + one reed produces two. One bluegill or herring produces four. |
+| Clockwork / Willow | Craft only | Two reeds + one fiber for B, one reed + two fibers for C |
+| Brass reel | 24 / — | Level 2, rank one |
+| Tide reel | Craft only | Level 3 and Brass owned, three reeds + three fibers, rank two. Keep Brass. |
+| Creel extension | 32 / — | Four permanent slots, maximum 24 with both pockets ranks |
+| Marigold cap | 16 / — | Cosmetic only |
+
+Dry fly and chum unit prices round up the total component purchase cost times 1.15 divided by yield. Fish cutting is a separate alternative. Chum is used first and multiplies bite delay by 0.70. Mode C retains its 15-second total. Each reel rank adds 0.3 seconds to the base hook window and 0.045 to applicable target width before clamping. These bonuses coexist with the tuned kit. Each personal patch regenerates after 25 real seconds.
+
+The previous roll used 8 units/s. The revised roll starts at 14.5 and tapers toward 9 over 0.32 seconds. Sprint remains 5.8 and cooldown remains 0.95 seconds. Collisions can shorten travel.

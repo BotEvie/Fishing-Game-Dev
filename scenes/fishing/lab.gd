@@ -80,6 +80,12 @@ func _ready() -> void:
 		discovery = ui.badge("",Vector2(0.5,0),Vector2(0,215),18)
 		discovery.hide()
 		var saved := int(channel.store.data.game.mode)
+		if saved<3:
+			saved = Tackle.RODS.find(channel.store.data.game.shop.rod)
+		$Angler.wear_cap(channel.store.data.game.shop.cap)
+		for i in 3:
+			if not _allowed(i):
+				controls[i].tooltip_text = "Craft the "+Tackle.DATA.data.items[Tackle.RODS[i]].title+" at Pip’s stall."
 		_select(saved if _allowed(saved) else (4 if spot=="coast" else 0))
 	else:
 		_select(0)
@@ -158,6 +164,8 @@ func _water() -> String:
 	return "coast" if selected==4 or (selected==5 and spear_coast) else "pond"
 
 func _allowed(index: int) -> bool:
+	if channel and index<3 and not channel.store.data.game.shop.owned.has(Tackle.RODS[index]):
+		return false
 	return not channel or FishingTrial.METHODS[index] in sim.rules.waters[spot].methods
 
 func _select(index: int) -> void:
@@ -240,8 +248,15 @@ func _refresh() -> void:
 		trained = Progression.level("style",p.styles[sim.METHODS[selected]])>1
 		familiar = sim.familiar if not idle else false
 		bait_text = "  ·  %s × %d" % [kit.bait,p.bait[kit.bait]] if kit.bait else ""
-		details.text = "%s    ·    Lv %d\n%s%s" % [sim.rules.waters[spot].title,Progression.level("player",p.xp),kit.tool,bait_text]
+		var tool: String = kit.tool
+		if selected<3:
+			tool = Tackle.DATA.data.items[Tackle.RODS[selected]].title
+			if p.shop.chum>0:
+				bait_text = "  ·  Chum × %d" % p.shop.chum
+		details.text = "%s    ·    Lv %d\n%s%s" % [sim.rules.waters[spot].title,Progression.level("player",p.xp),tool,bait_text]
 	var options := ["Tuned" if pro else "Starter"]
+	if channel and selected<4 and channel.store.data.game.shop.reel:
+		options.append(Tackle.DATA.data.items[channel.store.data.game.shop.reel].title)
 	if trained:
 		options.append("Skilled")
 	if familiar and selected != 4:

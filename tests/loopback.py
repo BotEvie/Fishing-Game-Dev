@@ -1,4 +1,4 @@
-"""Launch independent 60 FPS headless peers with isolated in-memory identities."""
+"""Launch independent 60 FPS headless peers with temporary profiles."""
 import os
 from pathlib import Path
 import subprocess
@@ -16,15 +16,16 @@ def run(scenario, script="peer"):
     command = command_base + [f"res://tests/{script}.gd", "--"]
     with tempfile.TemporaryDirectory() as folder:
         host_log = Path(folder) / "host.log"
+        extra = [folder] if script == "local_peer" else []
         with host_log.open("w") as output:
-            host = subprocess.Popen(command + ["host", port, scenario], stdout=output, stderr=subprocess.STDOUT)
+            host = subprocess.Popen(command + ["host", port, scenario] + extra, stdout=output, stderr=subprocess.STDOUT)
             try:
                 deadline = time.monotonic() + 8
                 while "LISTENING" not in host_log.read_text() and host.poll() is None and time.monotonic() < deadline:
                     time.sleep(0.1)
                 if "LISTENING" not in host_log.read_text():
                     sys.exit("Host startup failed")
-                guest = subprocess.run(command + ["join", port, scenario], capture_output=True, text=True, timeout=20)
+                guest = subprocess.run(command + ["join", port, scenario] + extra, capture_output=True, text=True, timeout=20)
                 print(guest.stdout, guest.stderr)
                 host.wait(timeout=16)
             finally:
@@ -38,8 +39,10 @@ def run(scenario, script="peer"):
                 sys.exit(1)
 
 
+run("local", "local_peer")
 run("guest-leave")
 run("host-leave")
 run("both-fish", "fishing_peer")
 run("cast-leave", "fishing_peer")
-print("RESULT 8 passed, 0 failed, 0 skipped")
+run("market", "fishing_peer")
+print("RESULT 12 passed, 0 failed, 0 skipped")

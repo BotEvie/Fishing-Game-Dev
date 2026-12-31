@@ -5,7 +5,7 @@ signal ended(reason: String)
 signal feedback(message: String)
 signal joined
 
-const VERSION := "2/woodland-2/2"
+const VERSION := "3/woodland-3/3"
 const STATES := ["idle", "walk", "run", "dodge", "sit"]
 var fishing := FishingChannel.new()
 var transport := SessionTransport.new()
@@ -154,7 +154,7 @@ func _broadcast() -> void:
 	var rows := []
 	for id in actors:
 		var a: Angler = actors[id]
-		rows.append([id, a.title, a.position.x, a.position.z, a.heading, a.state])
+		rows.append([id, a.title, a.position.x, a.position.z, a.heading, a.state, a.gold_cap])
 	for id in actors:
 		if id != 1:
 			transport.send(id, {"type":"world", "session":session_id, "tick":frame, "rows":rows}, false)
@@ -164,7 +164,7 @@ func _snapshot(msg: Dictionary) -> void:
 		return
 	var seen := {}
 	for row in msg.rows:
-		if not row is Array or row.size() != 6 or not ProfileStore.number(row[0], 1, 2147483647) or row[0] != int(row[0]) or seen.has(int(row[0])):
+		if not row is Array or row.size() != 7 or not row[6] is bool or not ProfileStore.number(row[0], 1, 2147483647) or row[0] != int(row[0]) or seen.has(int(row[0])):
 			return
 		if not row[1] is String or not ProfileStore.valid_name(row[1]) or not ProfileStore.number(row[2], -25, 25) or not ProfileStore.number(row[3], -25, 25) or not ProfileStore.number(row[4], -4, 4) or not row[5] in STATES:
 			return
@@ -180,6 +180,7 @@ func _snapshot(msg: Dictionary) -> void:
 		actors[id].target = pos
 		actors[id].heading = row[4]
 		actors[id].state = row[5]
+		actors[id].wear_cap(row[6])
 	for id in actors.keys():
 		if not seen.has(id):
 			_remove(id)
@@ -216,6 +217,7 @@ func _physics_process(dt: float) -> void:
 			motor.advance(a, dt)
 			a.heading = atan2(motor.facing.x, motor.facing.y)
 			a.state = motor.state
+			a.wear_cap(fishing.profiles[id].shop.cap)
 		if update:
 			_broadcast()
 

@@ -92,6 +92,17 @@ func _intent(id: int, msg: Dictionary) -> void:
 			var trial := Progression.start_trial(next,water,reply.roll,msg.assist,msg.group)
 			active[id] = {"sim":trial,"opened":session.frame,"step":0}
 			motor.direction = Vector2.ZERO
+	elif msg.op in Tackle.OPS:
+		var actor: Angler = session.actors[id]
+		if actor.state in ["sit","dodge"] or not Tackle.in_reach(msg.op,msg.key,actor.position):
+			reply.error = "Move closer and stand still."
+		else:
+			reply.at = int(Time.get_unix_time_from_system())
+			var exchange := Tackle.exchange(p,msg.op,msg.key,reply.at)
+			if exchange.has("error"):
+				reply.error = exchange.error
+			else:
+				next = exchange.game
 	else:
 		next = Progression.change(p,msg.op,msg.key)
 	if next.is_empty():
@@ -113,11 +124,19 @@ func _grant(msg: Dictionary) -> void:
 		return
 	var p: Dictionary = store.data.game
 	var next := {}
+	var confirmation := "Saved"
 	if req.op=="cast":
 		if not Progression.integer(msg.get("roll")) or not Progression.integer(msg.get("day")) or absi(int(msg.day)-Progression.today())>1 or not msg.get("water") is String:
 			session.failure = "Invalid cast confirmation."
 			return
 		next = Progression.deploy(p,FishingTrial.MODES.find(req.key),msg.water,int(msg.day))
+	elif req.op in Tackle.OPS:
+		if not Progression.integer(msg.get("at"),4102444800) or absf(msg.at-Time.get_unix_time_from_system())>300:
+			session.failure = "Exchange clock mismatch. Check the system time."
+			return
+		var exchange := Tackle.exchange(p,req.op,req.key,int(msg.at))
+		next = exchange.get("game",{})
+		confirmation = exchange.get("message","")
 	else:
 		next = Progression.change(p,req.op,req.key)
 	if not store.commit(req.rev,next):
@@ -129,7 +148,7 @@ func _grant(msg: Dictionary) -> void:
 		sent = 0
 		started.emit(local)
 	else:
-		updated.emit("Saved")
+		updated.emit(confirmation)
 
 # Samples contain held state, normalized tracking marker and optional press position.
 func step(held: bool, marker: float, click: Variant, cancel := false) -> void:

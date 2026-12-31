@@ -24,7 +24,9 @@ func profiles() -> void:
 	var path := "user://tests/%d-%d" % [OS.get_process_id(),Time.get_ticks_usec()]
 	var store := ProfileStore.new(path)
 	var profile := store.load_profile()
-	check(store.valid(profile) and store.save(),"create schema 2")
+	check(store.needs_local_guest("127.0.0.1") and not ProfileStore.new(store.local_guest_path()).needs_local_guest("127.0.0.1"),"local join uses guest once")
+	check(not store.needs_local_guest("192.0.2.123"),"remote join retains main profile")
+	check(store.valid(profile) and store.save(),"create schema 3")
 	var stale := ProfileStore.new(path)
 	stale.load_profile()
 	profile.name = "Juniper"
@@ -43,7 +45,7 @@ func profiles() -> void:
 	loaded = ProfileStore.new(path)
 	check(loaded.load_profile().revision == 1 and loaded.notice != "","recover prior generation")
 	check(loaded.save(),"repair damaged generation")
-	write(path+"/profile_0.json",'{"schema":3}')
+	write(path+"/profile_0.json",'{"schema":4}')
 	loaded = ProfileStore.new(path)
 	loaded.load_profile()
 	check(not loaded.save(),"preserve future schema")
@@ -102,7 +104,7 @@ func run() -> void:
 	s._receive(1,{"type":"move","session":"bad","x":1,"z":0,"seq":500,"sprint":true})
 	s._receive(1,{"type":"move","session":s.session_id,"x":4,"z":0,"seq":500,"sprint":true})
 	check(m.direction == Vector2.ZERO and s.sequences[1].move < 500,"sender, session and range validation")
-	var wrong := {"type":"hello","version":"old","id":s.profile.id,"name":"Wrong"}
+	var wrong := {"type":"hello","version":"old","id":s.profile.id,"name":"Wrong","game":s.profile.game}
 	s._receive(45,wrong)
 	wrong.version = GameSession.VERSION
 	s._receive(46,wrong)
@@ -115,14 +117,19 @@ func run() -> void:
 	z = actor.position.z
 	Input.action_press("sprint")
 	await frames(12)
+	var sprint_distance := z-actor.position.z
 	check(z-actor.position.z > walk*1.4 and actor.state=="run","sprint")
 	Input.action_release("sprint")
 	Input.action_release("forward")
 	await frames(2)
+	z = actor.position.z
 	s.action("dodge")
 	await frames(4)
 	check(actor.state=="dodge" and not m.action("dodge"),"forward dodge and cooldown")
-	await frames(23)
+	await frames(8)
+	check(z-actor.position.z > sprint_distance*2.0,"first 12 roll ticks exceed twice sprint distance")
+	await frames(11)
+	check(z-actor.position.z>3.6 and actor.state=="idle","roll ends after burst")
 	s.action("interact")
 	await frames(8)
 	check(messages == 2,"out of reach denied")
